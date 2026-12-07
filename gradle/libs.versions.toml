@@ -1,0 +1,39 @@
+[versions]
+# build
+kotlin = "2.4.21"
+kreate = "5.7.1"
+
+# davils
+kore = "3.3.0"
+knot = "3.0.0"
+
+# kotlinx
+coroutines = "1.11.0"
+
+# classpath patches to fix vulnerabilities, read by klix.tool-classpaths through findVersion
+#noinspection UnusedVersionCatalogEntry
+tooling-jackson = "2.23.0"
+#noinspection UnusedVersionCatalogEntry
+tooling-bouncycastle = "1.87"
+
+[libraries]
+# kore: converters, close matches, safe text and limits; kore-testing is added to every test suite by klix.testing through findLibrary
+kore-core = { module = "com.davils:kore-core", version.ref = "kore" }
+#noinspection UnusedVersionCatalogEntry
+kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
+
+# knot: the exit codes of a command and the restoration of the terminal in a coordinated shutdown
+knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
+
+# coroutines: execute and the actions of commands suspend
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+
+# actual plugins, but needed as dependencies in build-logic
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kreate-gradle-plugin = { module = "com.davils.kreate:com.davils.kreate.gradle.plugin", version.ref = "kreate" }
+
+[bundles]
+build-logic = [
+    "kotlin-gradle-plugin",
+    "kreate-gradle-plugin"
+]
