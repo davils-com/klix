@@ -1,0 +1,165 @@
+# klix
+
+klix is the command line library of Davils: a Kotlin DSL for powerful, robust command line tools on the JVM and on
+WebAssembly (`wasmJs`). A program declares its commands, arguments and options once; klix reads them from the
+command line and the environment, converts them with the converters of [Kore](https://github.com/davils-com/kore),
+writes the help, reports every problem with a suggestion and ends with a defined exit code. Its exit codes are those
+of [knot](https://github.com/davils-com/knot). It is published under the [Apache License 2.0](LICENSE).
+
+| Module | Artifact | What it holds |
+|---|---|---|
+| `klix-core` | `com.davils:klix-core` | Commands, arguments and options declared in a DSL, values from the command line and the environment, help, errors with suggestions, exit codes and `execute` |
+
+`klix-core` is a Kotlin Multiplatform library for `jvm` and `wasmJs`, written for Kotlin 2.4 or newer. On the JVM it
+requires JDK 25 and is the named Java module `com.davils.klix.core`. On Wasm it is tested under Node.js.
+
+## Installation
+
+klix is published to the Davils repository, not to Maven Central. Declare it for the `com.davils` group only:
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository { maven("https://repo.davils.com/releases") }
+            filter { includeGroupAndSubgroups("com.davils") }
+        }
+        mavenCentral()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+dependencies {
+    implementation("com.davils:klix-core:1.0.0")
+}
+```
+
+In a multiplatform project, declare it in `commonMain`; Gradle picks the artifact of each target. A Maven build names
+the JVM artifact directly, `com.davils:klix-core-jvm`.
+
+## A tour
+
+```kotlin
+val davils = cli("davils") {
+    description = "Creates new Davils projects"
+    version = "1.0.0"
+
+    command("init") {
+        description = "Creates a new project"
+        val name by argument("name") { describedAs("Directory of the new project") }
+        val template by defaulted("--template", "-t", default = "library", type = Converters.choice("library", "service")) {
+            describedAs("Template of the project")
+        }
+        val features by multiple("--feature") { describedAs("Feature to enable") }
+        val token by optional("--token") {
+            describedAs("Access token")
+            sensitive()
+            fromEnvironment("DAVILS_TOKEN")
+        }
+        val isYes by flag("--yes", "-y") { describedAs("Accept every default") }
+
+        run {
+            if (token == null) fail("set DAVILS_TOKEN to create a project")
+            terminal.write("Creating $name from $template with ${features.size} features\n")
+        }
+    }
+}
+
+fun main(argv: Array<String>) = davils.main(argv)
+```
+
+`cli` checks the declaration at once and throws an `IllegalArgumentException` that lists every mistake, such as a name
+that is not kebab case, an option declared twice or a required argument after an optional one. Values are delegated
+properties: they are read inside `run { }`, never while the commands are declared. Every `execute` declares the
+commands anew, so two executions never share a value.
+
+| Declaration | Value | When it is not given |
+|---|---|---|
+| `argument(name)` | the positional argument | an error |
+| `optionalArgument(name, type)` | the positional argument or `null` | `null` |
+| `required(names)` | the value of the option | an error |
+| `defaulted(names, default)` | the value of the option | the default |
+| `optional(names)` | the value of the option or `null` | `null` |
+| `multiple(names)` | every value of a repeated option, in order | an empty list |
+| `flag(names)` | `true` when given | `false` |
+
+A value is taken from the command line first, then from the environment variable it declares with
+`fromEnvironment`, where a variable set to the empty text counts as not set, then from its default. `--` ends the
+options: everything after it is an argument. An option takes the next argument as its value, even when it starts
+with `-`, so `--offset -5` works; a long option also takes it after `=`.
+
+`execute(argv, environment, terminal)` is the suspending entry for any host and returns the exit code; `main(argv)`
+on the JVM runs it for a `main` function and ends the process. `Terminal.standard()` writes to the standard output
+and the standard error of the process; a test passes a terminal of its own.
+
+## Help and errors
+
+`--help` and `-h` write the help of the command reached so far, `--version` the name and version of the program:
+
+```text
+Usage: davils init [options] <name>
+
+Creates a new project
+
+Arguments:
+  <name>  Directory of the new project
+
+Options:
+  -t, --template <choice>  Template of the project (one of: library, service; default: library)
+      --feature <text>     Feature to enable (repeatable)
+      --token <text>       Access token (env: DAVILS_TOKEN)
+  -y, --yes                Accept every default
+  -h, --help               Show this help and exit
+```
+
+A command line with problems names all of them on the standard error, suggests close matches and runs nothing:
+
+```text
+error: unknown option "--tempalte"; did you mean "--template"?
+error: missing argument "<name>"
+
+Run "davils init --help" for usage.
+```
+
+| Exit code | Constant | Meaning |
+|---|---|---|
+| 0 | `CommandExitCodes.SUCCESS` | The command did what it was asked |
+| 1 | `CommandExitCodes.FAILURE` | The action reported a failure with `fail` |
+| 2 | `CommandExitCodes.USAGE` | The command line could not be read |
+| 70 | `CommandExitCodes.SOFTWARE` | The action failed with an exception it did not report |
+| 130 | `CommandExitCodes.CANCELLED` | The user cancelled the command |
+
+## Not in 1.0.0 yet
+
+Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, styled output that
+honours `NO_COLOR`, a spinner, a terminal backend that knows raw mode on Linux, macOS and Windows, its restoration
+through knot's shutdown and a scripted terminal for tests of tools built with klix follow in later versions. Until
+then `Terminal.standard()` is never interactive on Wasm, and on the JVM it only tells whether the process has a
+terminal.
+
+## Security
+
+klix assumes that the command line, the environment and every text a converter or an action throws may come from an
+attacker. The command line is bounded by `Limits` before it is read, every text from input is escaped through
+`SafeText` of Kore before it is written, a sensitive value appears only as `****`, and converters and actions run
+contained, so the message of an unexpected exception is never written. A sensitive option given on the command line
+draws a warning, because other users of the machine can see the arguments of a process. [SECURITY.md](SECURITY.md)
+describes the scope, the known limitations and how to report a vulnerability.
+
+## Building
+
+```bash
+./gradlew check
+```
+
+It needs JDK 25 and network access: besides compilation with warnings as errors, Detekt over main and test sources, the
+tests on the JVM and under Node.js and coverage, it runs Trivy and the Kreate assurance gate.
+[AGENTS.md](AGENTS.md) holds the rules every change follows and [CONTRIBUTING.md](CONTRIBUTING.md) how a change gets
+in.
+
+## License
+
+Copyright 2026 Davils. Licensed under the [Apache License, Version 2.0](LICENSE).

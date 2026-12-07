@@ -9,4 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- First release.
+- **Commands, arguments and options declared in a DSL.** `cli(name) { }` declares a program with nested commands,
+  positional arguments (`argument`, `optionalArgument`), options (`required`, `defaulted`, `optional`, `multiple`) and
+  flags, each with a description, an environment variable it reads and whether it is sensitive. Values are typed
+  through the converters of Kore and read as delegated properties inside `run { }`. A declaration with a mistake is
+  refused at once with every mistake listed.
+- **Values from the command line, the environment and defaults.** `Cli.execute` reads the command line, takes a
+  missing value from its environment variable and then from its default, and runs the action of the command reached.
+  `--` ends the options, and an option takes the next argument as its value even when it starts with `-`.
+- **Errors with suggestions.** Every problem of a command line is reported at once on the standard error, with "did
+  you mean" for unknown commands, options and refused choices, and ends with exit code 2. A sensitive value is shown
+  only as `****`, and a sensitive option given on the command line draws a warning.
+- **Help and version.** `--help` and `-h` write the generated help of a command, `--version` the version of the
+  program, and `Cli.help` returns the help as text.
+- **Exit codes.** `CommandExitCodes` for success, failure, usage, an unexpected failure of the software and
+  cancellation; `RunScope.fail` ends an action with a message and a code of its choice, and an unexpected exception
+  ends it with code 70 without showing its message.
+- **A terminal and a JVM entry point.** `Terminal` with `Terminal.standard()` for the standard output and error of the
+  process, and `Cli.main` for a JVM `main` function.

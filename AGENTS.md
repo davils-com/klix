@@ -1,0 +1,234 @@
+# AGENTS.md
+
+Binding rules for every agent and every person working in this repository. klix is the command line library of
+Davils: commands, arguments and options declared in a Kotlin DSL, values from the command line and the environment,
+help, errors with suggestions, exit codes and `execute`, for Kotlin on the JVM and on WebAssembly (`wasmJs`). It is
+built on [Kore](https://github.com/davils-com/kore) and the exit codes of [knot](https://github.com/davils-com/knot),
+follows the rules of Kore and knot and is published under the Apache License 2.0, with security first. Its first
+consumer is a project initializer in the style of `npm create`, shipped later as a standalone binary.
+
+## Repository
+
+| Module | Artifact | Purpose |
+|---|---|---|
+| `klix-core` | `com.davils:klix-core` | The DSL (`cli`, `CommandBuilder`, `ValueBuilder`, `ValueHandle`), `Cli` with `execute`, `help` and, on the JVM, `main`, `Terminal`, `RunScope`, `CommandExitCodes` and `Limits`; reading the command line, resolving values, the report of problems and the help live in its `internal` package |
+| `build-logic` | - | One convention plugin per Kreate concern, composed by `klix.kotlin-library` for a library module and `klix.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
+
+`klix-core` builds on `kore-core`, `knot-shutdown` and `kotlinx-coroutines-core`, all three as `api`, because
+`Converter`, `ExitCode` and suspending functions appear in its public API.
+
+The root package is `com.davils.klix.core`, the DSL lives in `com.davils.klix.core.declaration`. The Java module
+`com.davils.klix.core`, declared in `src/jvmMain/java/module-info.java`, exports both and never the `internal`
+package.
+
+klix uses Kore wherever Kore has the building block: `Converters` and `ChoiceConverter`, `ConversionException`,
+`closestMatch`, `SafeText`, `immutableList()`, `isolated` and `attempted`, `processEnvironment`, `NameRule`,
+`Limits` and `@DavilsDsl`. Never write a second version of something Kore has; what klix needs from Kore and Kore
+does not offer yet is added to Kore, as `ChoiceConverter` was for 1.0.0.
+
+## Targets
+
+`klix-core` is Kotlin Multiplatform with two targets, `jvm` and `wasmJs`. The Wasm tests run under Node.js.
+
+- Code lives in `src/commonMain/kotlin` unless it needs the JVM: `Cli.main` in `Mains.kt` and the standard terminal
+  live in `src/jvmMain/kotlin`.
+- A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt`
+  and `<Role>.wasmJs.kt`, such as `standardTerminal` in `Terminals.kt`. klix declares no `expect` or `actual`
+  class.
+- On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
+  to the host.
+- JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level
+  `@file:OptIn(ExperimentalWasmJsInterop::class)`, and every access to `process` is guarded.
+
+## Verify
+
+```bash
+./gradlew check
+```
+
+Nothing is done until it is green. `check` compiles with warnings as errors, runs Detekt with type resolution, the
+Kreate rule set and `allRules` over the main and the test sources, the unit tests on the JVM and on Node.js, Kover
+verification at 97 % of lines, branches and instructions, the API and semver check, the license header check, the
+changelog check, every Trivy scan and the Kreate assurance gate, which blocks on every finding. The gate reads OSV.dev
+and deps.dev and Trivy downloads its database, so `check` needs the network. The build runs on JDK 25;
+`gradle/gradle-daemon-jvm.properties` pins the daemon to it and toolchains are never downloaded.
+
+## Code rules
+
+Enforced by Detekt with the Kreate rule set, the `libraries` rule set, `allRules` and warnings as errors, without a
+baseline, for main and test sources alike. Build scripts and `build-logic` follow the same rules, although Detekt does
+not analyse them.
+
+- **License header first.** Every `.kt`, `.kts`, `.java`, `.properties` and YAML file starts with the Apache 2.0
+  header, byte for byte as in the existing files; only the files Gradle generates in `gradle/` are exempt.
+  `kreateLicenseHeaderCheck` and Detekt enforce it.
+- **No comments.** No `//`, no `/* */` other than the license header. Names, types and tests carry the intent.
+- **KDoc on public API only**, with `@param`, `@return`, `@throws` and `@since`, and never on internal or private
+  declarations; protected members of public open or abstract classes are API and get KDoc. A new declaration gets
+  the version it first ships in; existing `@since` values never change. KDoc states what a caller must know:
+  behaviour on invalid input, the limits that apply, thread safety, the targets it exists on and every security
+  consideration.
+- **No `else`.** Return early; a `when` over a sealed type or an enum is exhaustive without `else ->`. At most two
+  `return` statements per function.
+- **At most two chained calls.** Name intermediate results and computed conditions.
+- **Named arguments** wherever a call passes two or more values of which the meaning is not obvious from the call.
+- **One top-level type per file**, named after it; a file of functions is named after its role, such as
+  `ValueResolving.kt`.
+- **No package for a single file.** A subpackage holds at least two files. A file that would stand alone in a
+  package lives in the parent package instead. Exceptions are the root package of a module and an `internal` package.
+- **No `!!`, no `lateinit`.** Model absence as a type or return early.
+- **Explicit API.** Everything is `internal` unless a consumer needs it. A type only klix creates, such as `Cli`,
+  `RunScope` or `ValueHandle`, has an `internal` constructor.
+- **Names.** No type, file, function or property carries the name of the library as a prefix: `Terminal`,
+  never `KlixTerminal`. The package says where a declaration comes from. The only prefix is
+  `Davils` on the annotations of Kore. The ids of the Gradle plugins in `build-logic` keep their `klix.` prefix.
+- **`@DavilsInternal`** API of Kore is used only through a local or file-level `@OptIn(DavilsInternal::class)`, and
+  every such use is listed under [Kore internals](#kore-internals).
+- **Immutable values.** Public types are immutable; public collections are copied with `immutableList()`,
+  `immutableSet()` or `immutableMap()` of Kore, never stored from `toList()` or `+`. `immutableSet()` keeps no order:
+  what is shown in order is sorted first.
+- **No public `data class`.** It freezes `copy` and `componentN` into the binary API. Write a regular class with
+  `equals`, `hashCode` and `toString`, its values declared in the constructor; `value class` stays allowed.
+- **Explicit return types** on public functions with an expression body or a result; a block body that returns
+  nothing omits `: Unit`, which the compiler rejects as redundant.
+- **Kotlin first**, Java only where Kotlin offers no equivalent, and only in `jvmMain`. Suspending calls are the
+  primary API and a declaration is a DSL of builders marked `@DavilsDsl`. Experimental Kotlin API is allowed only through a
+  local `@OptIn` and never appears in a public signature.
+- **Nothing global.** No mutable singletons, no static configuration and no threads or timers of the library's own.
+  The one sanctioned exception is `Cli.main` in `src/jvmMain/kotlin/com/davils/klix/core/Mains.kt`, the one place
+  that blocks a thread with `runBlocking` and ends the process with `exitProcess`, and only when a `main` function
+  calls it. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude that file and no other. Executing a command
+  has no effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher of its
+  own.
+- **No logging.** klix writes to the `Terminal` it is given and nowhere else.
+- **No reflection.** Nothing beyond the `KProperty` parameter of `getValue`, and never `kotlin-reflect`, so a tool
+  built with klix can later be compiled with GraalVM `native-image`.
+
+## Security rules
+
+The command line, the environment and every text that a converter or an action throws may come from an attacker; the
+texts of a declaration come from the author of the tool. klix is built so that a mistake of an author fails closed.
+
+- **Limits before work.** The command line is checked against `Limits` before it is read: the count and the length
+  of its arguments, the repeats of an option, the depth of the commands and the count of declarations. A new limit
+  goes into `Limits`, never into a private constant.
+- **No input decides the complexity.** The grammar of the command line and the rules for names are written by hand or
+  as `NameRule`s of Kore, never as regular expressions.
+- **Escape untrusted text exactly once, at the sink.** Every text that may come from input, an argument, the value of
+  an environment variable, the message of a `ConversionException` or of `fail`, and every text of a declaration in
+  the help, is written through `SafeText.text` or `SafeText.quoted` of Kore. Names and values are quoted with
+  `SafeText.quoted`, in double quotes. Names that a declaration rule already restricts to a safe alphabet, such as
+  the names of commands and options, are shown as they are.
+- **Sensitive values are secrets.** A value declared `sensitive()` appears only as `SafeText.REDACTED`: not in an
+  error, not as the reason of its converter, not as a suggestion and not as a default in the help. A sensitive option
+  that reads an environment variable warns when it is given on the command line.
+- **No raw input in exceptions.** Messages are constant text plus escaped, bounded fields. The message of an
+  exception that an action throws is never written: the error names the command and the simple name of the type.
+- **Foreign code is contained.** Converters run inside `isolated` of Kore, actions inside `attempted`; never
+  `runCatching`. What they throw becomes a problem or an exit code, never an exception out of `execute`. The
+  cancellation of the calling coroutine is thrown on; fatal errors pass through.
+- **Hide what Java must not reach.** Kotlin's `internal` is `public` in the bytecode, so a Java caller on the module
+  path reaches every internal class of an exported package. Reading, resolving and rendering live in the `internal`
+  package, which `module-info.java` does not export.
+- **Every sink has an injection test.** Errors and the help are tested with `HostileFragments` and `isSafeToShow` of
+  `kore-testing`; a sensitive value has a property test that it appears nowhere, and every limit has a test at the
+  limit and one past it.
+
+## Tests
+
+- Kotest `FunSpec` only, Kotest assertions only, no mocking library; fakes, such as `RecordingTerminal`, live next to
+  the tests that use them in a `fixture` folder, which holds at least two files.
+- One `context` per behaviour or function; test names read as sentences.
+- Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM and on Wasm, in the package of the code they test.
+  A test that needs the JVM lives in `src/jvmUnitTest/kotlin`. `src/test` is rejected by the build.
+- Help is tested against golden texts; a change of the layout changes them in the same commit.
+- Property tests with adversarial generators for every security invariant.
+- Every change ships with its tests; a fixed weakness ships with a test that would have caught it.
+
+## Build
+
+- A library module applies exactly one plugin, `id("klix.kotlin-library")`, and declares nothing but its description
+  and its dependencies, through the configurations of the source sets such as `commonMainApi`. `kore-testing`
+  reaches every test suite through `klix.testing`. Detekt, Kover, Kotest, Trivy, the compiler and publishing are
+  configured only in `build-logic`, through Kreate.
+- `build-logic` holds no Kotlin classes, no tasks of its own and no Gradle API calls beyond reading the version
+  catalog. What Kreate cannot express yet is added to Kreate, never programmed here.
+- Every plugin in `build-logic` configures one Kreate concern and applies `klix.base`:
+
+  | Plugin | Configures |
+  |---|---|
+  | `klix.base` | The Kreate plugin, the group and the version |
+  | `klix.dependency-locking` | Strict locking of every configuration |
+  | `klix.git-hooks` | The Git hooks |
+  | `klix.trivy` | Every Trivy scan |
+  | `klix.assurance` | The assurance gate, its members and its `ignore` rules |
+  | `klix.platform` | The JDK, the Kotlin compiler, the targets and the Java module name |
+  | `klix.web-tools` | Node.js and Yarn for the Wasm target, from the repositories of the settings |
+  | `klix.testing` | Kotest, the test suites and `kore-testing` |
+  | `klix.detekt` | Detekt and its reports |
+  | `klix.coverage` | Kover and its verification |
+  | `klix.api-validation` | The API dump and the semver check |
+  | `klix.docs` | Dokka |
+  | `klix.publish` | The POM, the release guard and the Davils repository |
+  | `klix.archives` | The legal files and the manifest of every archive |
+  | `klix.tool-classpaths` | The version floors on the class paths of the build tools |
+  | `klix.changelog` | The changelog check |
+  | `klix.license-header` | The license header check |
+
+  `klix.kotlin-library` composes them for a module and adds only the class paths the assurance gate reads;
+  `klix.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
+  composing plugin.
+- A new module is added to `settings.gradle.kts`, to the members of `klix.assurance` and to
+  `.github/kotlin-workflow.yml`: its reproducible tasks and artifacts, `publish.tasks`,
+  `release.publications.list` and `attest.subjects`. A module missing from the release list is silently left out of
+  a release.
+- Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains, Kore and knot may be added when
+  they are needed; every other dependency needs the approval of a maintainer.
+- Only `repo.davils.com` serves `com.davils` and its subgroups, through `exclusiveContent`. Nothing is ever resolved
+  from `mavenLocal()`; a local build installed by `kreateLocalPublish` comes only through the repository the Kreate
+  settings plugin declares, and only while local mode is on, never in CI.
+- After a dependency changes, refresh the locks and the verification metadata in one run and review what changed:
+
+  ```bash
+  ./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache
+  ```
+
+- klix builds only with released versions of Kreate, Kore and knot; a snapshot is never put into the catalog.
+- **Open until Kore 3.3.0 is released:** klix 1.0.0 needs `ChoiceConverter` of Kore 3.3.0. Until that release the
+  catalog and the locks stay on Kore 3.2.0, and klix builds only in Kreate's local mode against a
+  `kreateLocalPublish` of Kore, never in CI. With the release, the catalog moves to 3.3.0 and the locks are
+  refreshed.
+
+## Kore internals
+
+klix opts into these `@DavilsInternal` declarations of Kore; Kore changes them only in a major version:
+`SafeText.text`, `SafeText.quoted`, `SafeText.REDACTED` and `immutableList`. A new use is added here and to the
+table of Kore's `AGENTS.md`.
+
+## Public API
+
+The `api/*.api` dumps are the contract. `kreateApiCheck` fails on every unrecorded change and `kreateApiSemverCheck`
+on a version that does not match it. A deliberate change is recorded with `./gradlew kreateApiDump` and gets a
+`CHANGELOG.md` entry. A breaking change needs a major version and a commit marked as breaking. Deprecate before
+removing: `@Deprecated` with a `ReplaceWith`, for at least one minor release. Every module carries the same version.
+The values of `CommandExitCodes` and the grammar of the command line never change within a major version.
+
+## Releases
+
+The version lives in `gradle.properties` and nowhere else; `kreateReleaseGuard`, which runs before every
+publication, refuses a build whose resolved version differs from it, so no environment variable can change what is
+published. Every build without a release tag is a `-SNAPSHOT`. A release is a tag without a `v`, such as `1.0.0`,
+that equals that version, sits on a commit of `main` and is built without any snapshot tooling; the guard refuses
+every other combination before anything is published. Snapshots go to `https://repo.davils.com/snapshots`, releases
+to `https://repo.davils.com/releases`, and never to Maven Central. The pipeline publishes with
+`publishAllPublicationsToDavilsRepository` and `--no-configuration-cache`, with the credentials in
+`DAVILS_MAVEN_NAME` and `DAVILS_MAVEN_SECRET`, as kotlin-workflow hands them to Gradle, and the signing key in
+`ORG_GRADLE_PROJECT_signingInMemoryKey`, `…KeyId` and `…KeyPassword`; a release without a signing key fails. The
+GitHub release is titled with a `v`, such as `v1.0.0`, and carries the section of `CHANGELOG.md` as its notes. A
+release of klix needs released versions of Kore and knot.
+
+## Git
+
+Work on `develop`, release from `main`. Conventional Commits in English with the module as scope, such as
+`feat(core): ...`, `fix(core): ...` or `build: ...`. Small commits, one concern each. Commit only when
+asked. No `Co-Authored-By` trailer and no other attribution to tools or AI assistants.
