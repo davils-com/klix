@@ -336,6 +336,15 @@ class DeclarationTest : FunSpec({
             shouldNotThrowAny { cli(TOOL) { nested(Limits.MAX_COMMAND_DEPTH) } }
         }
 
+        test("as many declarations as allowed in one command are accepted") {
+            shouldNotThrowAny {
+                cli(TOOL) {
+                    repeat(Limits.MAX_DECLARATIONS) { index -> flag("--flag-$index") }
+                    run {}
+                }
+            }
+        }
+
         test("more declarations than allowed in one command are refused") {
             refusalOf {
                 repeat(Limits.MAX_DECLARATIONS + 1) { index -> flag("--flag-$index") }

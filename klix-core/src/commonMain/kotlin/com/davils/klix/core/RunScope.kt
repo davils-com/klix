@@ -40,7 +40,8 @@ public class RunScope internal constructor(
     /**
      * Ends the command with [message] on the standard error and [exitCode].
      *
-     * The message is escaped before it is written, so it may contain text from the input.
+     * The message is escaped before it is written, so it may contain text from the input, and shortened to 1,024
+     * characters, kore's `Limits.MAX_MESSAGE_LENGTH`.
      *
      * @param message what went wrong and, where possible, what the user can do about it.
      * @param exitCode the exit code of the command, [CommandExitCodes.FAILURE] by default.

@@ -20,6 +20,7 @@ package com.davils.klix.core.internal
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.arguments.conversion.ChoiceConverter
 import com.davils.kore.core.text.SafeText
+import com.davils.kore.core.Limits as KoreLimits
 
 private const val INDENT: String = "  "
 private const val COLUMN_GAP: String = "  "
@@ -66,10 +67,10 @@ private fun section(title: String, entries: List<HelpEntry>): String? {
 }
 
 private fun commandEntry(command: CommandSpec): HelpEntry =
-    HelpEntry(label = command.name, text = SafeText.text(command.description))
+    HelpEntry(label = command.name, text = declared(command.description))
 
 private fun argumentEntry(argument: ValueSpec<*, *>): HelpEntry =
-    HelpEntry(label = argument.displayName, text = SafeText.text(argument.details.description))
+    HelpEntry(label = argument.displayName, text = declared(argument.details.description))
 
 private fun optionEntry(option: ValueSpec<*, *>): HelpEntry {
     val shortNames = option.names.filter { name -> isShortName(name) }
@@ -80,7 +81,9 @@ private fun optionEntry(option: ValueSpec<*, *>): HelpEntry {
     return HelpEntry(label = "$indent$names$type", text = description.joinToString(separator = " "))
 }
 
-private fun describedText(description: String): String? = SafeText.text(description).takeIf { description.isNotEmpty() }
+private fun describedText(description: String): String? = declared(description).takeIf { description.isNotEmpty() }
+
+private fun declared(text: String): String = SafeText.text(text, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
 
 private fun detailsText(option: ValueSpec<*, *>): String? {
     val details = detailsOf(option)

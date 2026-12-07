@@ -48,7 +48,11 @@ private val vault: Cli = cli("vault") {
         sensitive()
         fromEnvironment(TOKEN_VARIABLE)
     }
-    run { terminal.write(token.orEmpty()) }
+    command("open") { run { terminal.write(token.orEmpty()) } }
+    command("seal") {
+        val key by optional("--key") { sensitive() }
+        run { terminal.write(key.orEmpty()) }
+    }
 }
 
 class SecrecyPropertyTest : FunSpec({
@@ -56,9 +60,13 @@ class SecrecyPropertyTest : FunSpec({
         checkAll(secrets) { fragment ->
             val secret = "$MARKER$fragment"
             val argvs = listOf(
-                listOf(TOKEN, secret),
-                listOf(TOKEN, secret, TOKEN, secret),
-                listOf("$TOKEN=$secret"),
+                listOf(TOKEN, secret, "open"),
+                listOf(TOKEN, secret, TOKEN, secret, "open"),
+                listOf("$TOKEN=$secret", "open"),
+                listOf("--tokn", secret, "open"),
+                listOf("open", TOKEN, secret),
+                listOf("--key", secret, "seal"),
+                listOf("seal", "--kye", secret),
             )
             for (argv in argvs) {
                 val terminal = RecordingTerminal()

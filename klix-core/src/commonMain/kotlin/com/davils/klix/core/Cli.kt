@@ -47,7 +47,8 @@ public class Cli internal constructor(
     }
 
     /**
-     * Reads [argv], gives every value of the reached command its value and runs the action of that command.
+     * Reads [argv], gives every value of the reached command and of the commands above it its value and runs the
+     * action of the reached command.
      *
      * A value is taken from the command line first, then from the environment variable it declares, where a variable
      * set to the empty text counts as not set, then from its default. Every problem of the command line is written to
@@ -63,13 +64,16 @@ public class Cli internal constructor(
      * with [CommandExitCodes.SOFTWARE] when it throws anything else, whose message is never written. The cancellation
      * of the calling coroutine is thrown on as it is.
      *
-     * The commands are declared anew for every call, so calls never share a value.
+     * The commands are declared anew for every call, so calls never share a value. The declaration block must declare
+     * the same commands on every call; a block that declares a broken tree on a later call makes this call throw.
+     * What [terminal] throws while klix writes to it is thrown on as well.
      *
      * @param argv the arguments of the command line, without the name of the program.
      * @param environment the environment variables to read, those of the running process by default.
      * @param terminal the terminal to write to, the one of the running process by default.
      * @return the exit code of the command.
      * @throws kotlin.coroutines.cancellation.CancellationException if the calling coroutine is cancelled.
+     * @throws IllegalArgumentException if the declaration block declares a broken command tree on this call.
      * @since 1.0.0
      */
     public suspend fun execute(
@@ -83,12 +87,14 @@ public class Cli internal constructor(
      *
      * The help shows how the command is called, its description, its subcommands, its arguments and its options with
      * their type, their choices, their default, whether they repeat and the environment variable they read. The
-     * default of a sensitive value is never shown, and every text of the declaration is escaped.
+     * default of a sensitive value is never shown, and every text of the declaration is escaped and shortened to
+     * 1,024 characters, kore's `Limits.MAX_MESSAGE_LENGTH`.
      *
      * @param commandPath the names of the subcommands below the program, such as `listOf("init")`; empty for the
      * program itself.
      * @return the help, with a line break at its end.
-     * @throws IllegalArgumentException if no command has the path [commandPath].
+     * @throws IllegalArgumentException if no command has the path [commandPath], or if the declaration block declares a
+     * broken command tree on this call.
      * @since 1.0.0
      */
     public fun help(commandPath: List<String> = emptyList()): String {

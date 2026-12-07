@@ -24,6 +24,7 @@ import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.text.SafeText
+import com.davils.kore.core.Limits as KoreLimits
 
 private const val UNKNOWN_TYPE: String = "an unknown type"
 
@@ -36,7 +37,7 @@ internal class Execution(
         val line = CommandLineReader(root).read(argv)
         return when (line.request) {
             Request.HELP -> written(helpText(line.command))
-            Request.VERSION -> written("${root.name} ${root.version.orEmpty()}\n")
+            Request.VERSION -> written("${root.name} ${SafeText.text(root.version.orEmpty())}\n")
             Request.RUN -> ran(line)
         }
     }
@@ -84,7 +85,7 @@ internal class Execution(
 
     private fun failed(command: CommandSpec, failure: Throwable): ExitCode {
         val expected = failure as? CommandFailure ?: return unexpected(command, failure)
-        terminal.writeError("error: ${SafeText.text(expected.reason)}\n")
+        terminal.writeError("error: ${SafeText.text(expected.reason, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)}\n")
         return expected.exitCode
     }
 

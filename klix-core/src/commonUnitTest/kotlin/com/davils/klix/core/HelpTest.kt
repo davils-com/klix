@@ -29,6 +29,7 @@ import io.kotest.matchers.string.shouldNotContain
 
 private const val TOOL: String = "tool"
 private const val HUNTER: String = "hunter2"
+private const val LONG_TEXT_LENGTH: Int = 400
 
 private val rootHelp: String = """
     |Usage: davils [options] <command>
@@ -120,6 +121,18 @@ class HelpTest : FunSpec({
 
             help.lines().all { line -> isSafeToShow(line) } shouldBe true
             help.lines().none { line -> line.startsWith("2026-11-16") } shouldBe true
+        }
+
+        test("shows a long description whole") {
+            val long = "d".repeat(LONG_TEXT_LENGTH)
+            val help = cli(TOOL) {
+                description = long
+                flag("--verbose") { describedAs(long) }
+                run {}
+            }.help()
+
+            help shouldContain "\n$long\n"
+            help shouldContain "--verbose  $long\n"
         }
 
         test("of an unknown command is refused") {

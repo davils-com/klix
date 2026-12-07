@@ -17,6 +17,7 @@
 
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Limits
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.arguments.conversion.ChoiceConverter
 import com.davils.kore.core.arguments.conversion.ConversionException
@@ -37,11 +38,21 @@ internal fun <T : Any, R> resolved(
 }
 
 private fun <T : Any, R> fromEnvironment(spec: ValueSpec<T, R>, environment: Map<String, String>): ResolvedValue {
-    val variable = spec.details.environmentVariable.orEmpty()
-    val raw = environment[variable]
-    if (raw.isNullOrEmpty()) return fromDefault(spec)
-    return converted(spec = spec, texts = listOf(raw), origin = environmentOrigin(variable))
+    val variable = spec.details.environmentVariable ?: return fromDefault(spec)
+    return fromVariable(spec = spec, variable = variable, raw = environment[variable])
 }
+
+private fun <T : Any, R> fromVariable(spec: ValueSpec<T, R>, variable: String, raw: String?): ResolvedValue {
+    if (raw.isNullOrEmpty()) return fromDefault(spec)
+    val overlong = "the environment variable ${shown(variable)} is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"
+    return refused(overlong).takeIf { raw.length > Limits.MAX_ARGUMENT_LENGTH }
+        ?: converted(spec = spec, texts = listOf(raw), origin = environmentOrigin(variable))
+}
+
+private fun refused(problem: String): ResolvedValue = ResolvedValue(
+    problems = listOf(problem),
+    warnings = emptyList(),
+) {}
 
 private fun <T : Any, R> fromCommandLine(spec: ValueSpec<T, R>, given: List<String>): ResolvedValue {
     val texts = given.takeUnless { spec.kind == ValueKind.FLAG } ?: listOf(FLAG_TEXT)

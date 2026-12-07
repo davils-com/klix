@@ -37,6 +37,8 @@ private const val OFFSET: String = "--offset"
 
 private const val NAME: String = "<name>"
 private const val NOPE: String = "--nope"
+private const val SECRET: String = "s3cr3t"
+private const val FEATURE_GIVEN: String = "$FEATURE=x"
 private const val HELP: String = "--help"
 private const val VERSION: String = "--version"
 private const val UNKNOWN_VERSION: String = """unknown option "--version""""
@@ -188,6 +190,23 @@ class CommandLineReaderTest : FunSpec({
         }
     }
 
+    context("the token after an unknown option") {
+        test("is not shown when it is an unexpected argument") {
+            problemsOf(INIT, APP, "--tokn", SECRET) shouldBe listOf(
+                """unknown option "--tokn"; did you mean "--token"?""",
+                """unexpected argument after the unknown option "--tokn"""",
+            )
+        }
+
+        test("is not shown when it is an unknown command") {
+            problemsOf("--tokn", SECRET).last() shouldBe """unknown command after the unknown option "--tokn""""
+        }
+
+        test("is shown when the unknown option carried its value") {
+            problemsOf(INIT, APP, "--tokn=x", "extra").last() shouldBe """unexpected argument "extra""""
+        }
+    }
+
     context("every problem") {
         test("is reported, not only the first") {
             problemsOf(INIT, "--tempalte", "x", NOPE) shouldHaveSize 2
@@ -215,8 +234,26 @@ class CommandLineReaderTest : FunSpec({
                 "argument 2 is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"
         }
 
+        test("as many arguments as allowed are read") {
+            val argv = listOf(INIT, APP) + List(Limits.MAX_ARGUMENTS - 2) { FEATURE_GIVEN }
+
+            problemsOfAll(argv).none { problem -> problem.startsWith("the command line has") } shouldBe true
+        }
+
+        test("an argument as long as allowed is read") {
+            val long = "a".repeat(Limits.MAX_ARGUMENT_LENGTH)
+
+            valuesOf(INIT, long)[NAME] shouldBe listOf(long)
+        }
+
+        test("an option given as often as allowed is read") {
+            val argv = listOf(INIT, APP) + List(Limits.MAX_REPEATS) { FEATURE_GIVEN }
+
+            problemsOfAll(argv).shouldBeEmpty()
+        }
+
         test("an option given more often than allowed is refused") {
-            val argv = listOf(INIT, APP) + List(Limits.MAX_REPEATS + 1) { "$FEATURE=x" }
+            val argv = listOf(INIT, APP) + List(Limits.MAX_REPEATS + 1) { FEATURE_GIVEN }
 
             problemsOfAll(argv).single() shouldBe
                 """option "--feature" is given more than ${Limits.MAX_REPEATS} times"""

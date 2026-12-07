@@ -21,8 +21,8 @@ import com.davils.klix.core.internal.standardTerminal
  * The terminal a command line program reads from and writes to.
  *
  * A [Cli] writes its help and its results to [write] and its errors and warnings to [writeError]. Every text it writes
- * is escaped already, so an implementation writes it as given. An implementation must be safe to call from the
- * coroutine that executes the command.
+ * is escaped already, so an implementation writes it as given. What an implementation throws is thrown on out of
+ * [Cli.execute]. An implementation must be safe to call from the coroutine that executes the command.
  *
  * @since 1.0.0
  */

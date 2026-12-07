@@ -56,6 +56,7 @@ private const val WORD: String = "word"
 private const val VERBOSE: String = "--verbose"
 private const val CANCELLATION_TIMEOUT_MILLIS: Long = 50
 private const val CUSTOM_EXIT: Int = 3
+private const val LONG_TEXT_LENGTH: Int = 400
 
 private suspend fun executed(cli: Cli, argv: List<String>, environment: Map<String, String> = emptyMap()): Executed {
     val terminal = RecordingTerminal()
@@ -196,6 +197,34 @@ class ExecuteTest : FunSpec({
                 """error: invalid value for "--port" in the environment variable "DEPLOY_PORT": "eighty" """
         }
 
+        test("an environment variable as long as an argument may be is read") {
+            val long = "a".repeat(Limits.MAX_ARGUMENT_LENGTH)
+
+            initialized(listOf(INIT, APP), mapOf(TOKEN_VARIABLE to long))?.token shouldBe long
+        }
+
+        test("an environment variable longer than an argument may be is refused without its value") {
+            val long = "a".repeat(Limits.MAX_ARGUMENT_LENGTH + 1)
+
+            val execution = executed(initializer(), listOf(INIT, APP), mapOf(TOKEN_VARIABLE to long))
+
+            execution.exitCode shouldBe CommandExitCodes.USAGE
+            execution.stderr shouldStartWith
+                """error: the environment variable "DAVILS_TOKEN" is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"""
+        }
+
+        test("a value is never read from a variable it did not declare") {
+            var seen: Int? = null
+            val program = cli("echo") {
+                val number by optionalArgument(WORD, type = Converters.int)
+                run { seen = number }
+            }
+
+            executed(program, emptyList(), mapOf("" to "42"))
+
+            seen.shouldBeNull()
+        }
+
         test("a converter that throws an Error is reported as an invalid value, not as a crash") {
             val program = cli("echo") {
                 val word by argument(WORD, type = refusingWithError)
@@ -262,6 +291,18 @@ class ExecuteTest : FunSpec({
             execution.stdout shouldBe "davils 1.0.0\n"
         }
 
+        test("version is escaped") {
+            val program = cli("echo") {
+                version = "1.0${HostileFragments.CLEAR_SCREEN}${HostileFragments.FORGED_LOG_LINE}"
+                run {}
+            }
+
+            val stdout = executed(program, listOf("--version")).stdout
+
+            stdout.lines().all { line -> isSafeToShow(line) } shouldBe true
+            stdout.lines().count { line -> line.isNotEmpty() } shouldBe 1
+        }
+
         test("a command without an action shows its help on the standard error") {
             val execution = executed(initializer(), emptyList())
 
@@ -283,6 +324,13 @@ class ExecuteTest : FunSpec({
 
             execution.exitCode shouldBe ExitCode(CUSTOM_EXIT)
             execution.stderr shouldBe "error: disk full\n"
+        }
+
+        test("fail writes a long message whole") {
+            val message = "m".repeat(LONG_TEXT_LENGTH)
+            val program = cli("echo") { run { fail(message) } }
+
+            executed(program, emptyList()).stderr shouldBe "error: $message\n"
         }
 
         test("fail escapes its message") {

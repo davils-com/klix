@@ -30,6 +30,8 @@ internal class CommandLineReading(root: CommandSpec, private val argv: List<Stri
     private var isAfterDashes: Boolean = false
     private var isStopped: Boolean = false
     private var request: Request = Request.RUN
+    private var unknownOptionIndex: Int = Int.MIN_VALUE
+    private var unknownOptionName: String = ""
 
     private val current: CommandSpec get() = path.last()
 
@@ -66,12 +68,16 @@ internal class CommandLineReading(root: CommandSpec, private val argv: List<Stri
 
     private fun readOption(name: String, attached: String?) {
         val option = current.values.firstOrNull { value -> !value.kind.isArgument && name in value.names }
-            ?: return unknownOption(name)
+            ?: return unknownOption(name, attached)
         if (option.kind == ValueKind.FLAG) return readFlag(option, attached)
         readValue(option, attached)
     }
 
-    private fun unknownOption(name: String) {
+    private fun unknownOption(name: String, attached: String?) {
+        if (attached == null) {
+            unknownOptionIndex = index - 1
+            unknownOptionName = name
+        }
         problems += withSuggestion(
             message = "unknown option ${shown(name)}",
             token = name,
@@ -116,8 +122,7 @@ internal class CommandLineReading(root: CommandSpec, private val argv: List<Stri
         }
         val command = current.subcommands.firstOrNull { subcommand -> subcommand.name == token }
         if (command == null) {
-            val names = current.subcommands.map { subcommand -> subcommand.name }
-            problems += withSuggestion(message = "unknown command ${shown(token)}", token = token, candidates = names)
+            problems += unknownCommand(token)
             isStopped = true
             return
         }
@@ -125,11 +130,22 @@ internal class CommandLineReading(root: CommandSpec, private val argv: List<Stri
         positional = 0
     }
 
+    private fun unknownCommand(token: String): String {
+        if (isAfterUnknownOption()) return "unknown command ${described(token)}"
+        val names = current.subcommands.map { subcommand -> subcommand.name }
+        return withSuggestion(message = "unknown command ${shown(token)}", token = token, candidates = names)
+    }
+
+    private fun described(token: String): String =
+        "after the unknown option ${shown(unknownOptionName)}".takeIf { isAfterUnknownOption() } ?: shown(token)
+
+    private fun isAfterUnknownOption(): Boolean = unknownOptionIndex == index - 2
+
     private fun readArgument(token: String) {
         val arguments = current.values.filter { value -> value.kind.isArgument }
         val argument = arguments.getOrNull(positional)
         if (argument == null) {
-            problems += "unexpected argument ${shown(token)}"
+            problems += "unexpected argument ${described(token)}"
             return
         }
         positional += 1
