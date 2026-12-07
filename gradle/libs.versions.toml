@@ -4,7 +4,7 @@ kotlin = "2.4.21"
 kreate = "5.7.1"
 
 # davils
-kore = "3.3.0"
+kore = "3.2.0"
 knot = "3.0.0"
 
 # kotlinx

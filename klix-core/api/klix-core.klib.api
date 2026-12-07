@@ -1,0 +1,33 @@
+// Klib ABI Dump
+// Targets: [wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.davils:klix-core>
+final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]
+    final val CANCELLED // com.davils.klix.core/CommandExitCodes.CANCELLED|{}CANCELLED[0]
+        final fun <get-CANCELLED>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.CANCELLED.<get-CANCELLED>|<get-CANCELLED>(){}[0]
+    final val FAILURE // com.davils.klix.core/CommandExitCodes.FAILURE|{}FAILURE[0]
+        final fun <get-FAILURE>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.FAILURE.<get-FAILURE>|<get-FAILURE>(){}[0]
+    final val SOFTWARE // com.davils.klix.core/CommandExitCodes.SOFTWARE|{}SOFTWARE[0]
+        final fun <get-SOFTWARE>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.SOFTWARE.<get-SOFTWARE>|<get-SOFTWARE>(){}[0]
+    final val SUCCESS // com.davils.klix.core/CommandExitCodes.SUCCESS|{}SUCCESS[0]
+        final fun <get-SUCCESS>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.SUCCESS.<get-SUCCESS>|<get-SUCCESS>(){}[0]
+    final val USAGE // com.davils.klix.core/CommandExitCodes.USAGE|{}USAGE[0]
+        final fun <get-USAGE>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.USAGE.<get-USAGE>|<get-USAGE>(){}[0]
+}
+
+final object com.davils.klix.core/Limits { // com.davils.klix.core/Limits|null[0]
+    final const val MAX_ARGUMENTS // com.davils.klix.core/Limits.MAX_ARGUMENTS|{}MAX_ARGUMENTS[0]
+        final fun <get-MAX_ARGUMENTS>(): kotlin/Int // com.davils.klix.core/Limits.MAX_ARGUMENTS.<get-MAX_ARGUMENTS>|<get-MAX_ARGUMENTS>(){}[0]
+    final const val MAX_ARGUMENT_LENGTH // com.davils.klix.core/Limits.MAX_ARGUMENT_LENGTH|{}MAX_ARGUMENT_LENGTH[0]
+        final fun <get-MAX_ARGUMENT_LENGTH>(): kotlin/Int // com.davils.klix.core/Limits.MAX_ARGUMENT_LENGTH.<get-MAX_ARGUMENT_LENGTH>|<get-MAX_ARGUMENT_LENGTH>(){}[0]
+    final const val MAX_COMMAND_DEPTH // com.davils.klix.core/Limits.MAX_COMMAND_DEPTH|{}MAX_COMMAND_DEPTH[0]
+        final fun <get-MAX_COMMAND_DEPTH>(): kotlin/Int // com.davils.klix.core/Limits.MAX_COMMAND_DEPTH.<get-MAX_COMMAND_DEPTH>|<get-MAX_COMMAND_DEPTH>(){}[0]
+    final const val MAX_DECLARATIONS // com.davils.klix.core/Limits.MAX_DECLARATIONS|{}MAX_DECLARATIONS[0]
+        final fun <get-MAX_DECLARATIONS>(): kotlin/Int // com.davils.klix.core/Limits.MAX_DECLARATIONS.<get-MAX_DECLARATIONS>|<get-MAX_DECLARATIONS>(){}[0]
+    final const val MAX_REPEATS // com.davils.klix.core/Limits.MAX_REPEATS|{}MAX_REPEATS[0]
+        final fun <get-MAX_REPEATS>(): kotlin/Int // com.davils.klix.core/Limits.MAX_REPEATS.<get-MAX_REPEATS>|<get-MAX_REPEATS>(){}[0]
+}

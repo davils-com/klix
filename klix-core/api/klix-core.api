@@ -1,0 +1,18 @@
+public final class com/davils/klix/core/CommandExitCodes {
+	public static final field INSTANCE Lcom/davils/klix/core/CommandExitCodes;
+	public final fun getCANCELLED-r1j2jA8 ()I
+	public final fun getFAILURE-r1j2jA8 ()I
+	public final fun getSOFTWARE-r1j2jA8 ()I
+	public final fun getSUCCESS-r1j2jA8 ()I
+	public final fun getUSAGE-r1j2jA8 ()I
+}
+
+public final class com/davils/klix/core/Limits {
+	public static final field INSTANCE Lcom/davils/klix/core/Limits;
+	public static final field MAX_ARGUMENTS I
+	public static final field MAX_ARGUMENT_LENGTH I
+	public static final field MAX_COMMAND_DEPTH I
+	public static final field MAX_DECLARATIONS I
+	public static final field MAX_REPEATS I
+}
+
