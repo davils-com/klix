@@ -29,6 +29,10 @@ public final class com/davils/klix/core/Limits {
 	public static final field MAX_REPEATS I
 }
 
+public final class com/davils/klix/core/MainsKt {
+	public static final fun main (Lcom/davils/klix/core/Cli;[Ljava/lang/String;)Ljava/lang/Void;
+}
+
 public final class com/davils/klix/core/RunScope {
 	public final fun fail-AavkeFQ (Ljava/lang/String;I)Ljava/lang/Void;
 	public static synthetic fun fail-AavkeFQ$default (Lcom/davils/klix/core/RunScope;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/Void;
