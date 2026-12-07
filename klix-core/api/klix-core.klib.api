@@ -12,6 +12,10 @@ abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Termi
 
     abstract fun write(kotlin/String) // com.davils.klix.core/Terminal.write|write(kotlin.String){}[0]
     abstract fun writeError(kotlin/String) // com.davils.klix.core/Terminal.writeError|writeError(kotlin.String){}[0]
+
+    final object Companion { // com.davils.klix.core/Terminal.Companion|null[0]
+        final fun standard(): com.davils.klix.core/Terminal // com.davils.klix.core/Terminal.Companion.standard|standard(){}[0]
+    }
 }
 
 final class <#A: kotlin/Any?> com.davils.klix.core.declaration/ValueBuilder { // com.davils.klix.core.declaration/ValueBuilder|null[0]
@@ -57,6 +61,7 @@ final class com.davils.klix.core/Cli { // com.davils.klix.core/Cli|null[0]
         final fun <get-name>(): kotlin/String // com.davils.klix.core/Cli.name.<get-name>|<get-name>(){}[0]
 
     final fun toString(): kotlin/String // com.davils.klix.core/Cli.toString|toString(){}[0]
+    final suspend fun execute(kotlin.collections/List<kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., com.davils.klix.core/Terminal = ...): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/Cli.execute|execute(kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;com.davils.klix.core.Terminal){}[0]
 }
 
 final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|null[0]

@@ -1,4 +1,6 @@
 public final class com/davils/klix/core/Cli {
+	public final fun execute-Fi59AS4 (Ljava/util/List;Ljava/util/Map;Lcom/davils/klix/core/Terminal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun execute-Fi59AS4$default (Lcom/davils/klix/core/Cli;Ljava/util/List;Ljava/util/Map;Lcom/davils/klix/core/Terminal;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getName ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
@@ -32,9 +34,14 @@ public final class com/davils/klix/core/RunScope {
 }
 
 public abstract interface class com/davils/klix/core/Terminal {
+	public static final field Companion Lcom/davils/klix/core/Terminal$Companion;
 	public abstract fun isInteractive ()Z
 	public abstract fun write (Ljava/lang/String;)V
 	public abstract fun writeError (Ljava/lang/String;)V
+}
+
+public final class com/davils/klix/core/Terminal$Companion {
+	public final fun standard ()Lcom/davils/klix/core/Terminal;
 }
 
 public final class com/davils/klix/core/declaration/CommandBuilder {

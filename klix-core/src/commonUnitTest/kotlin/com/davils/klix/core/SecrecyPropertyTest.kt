@@ -1,0 +1,86 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.davils.klix.core
+
+import com.davils.klix.core.fixture.RecordingTerminal
+import com.davils.kore.core.arguments.conversion.ConversionException
+import com.davils.kore.core.arguments.conversion.Converter
+import com.davils.kore.testing.HostileFragments
+import com.davils.kore.testing.isSafeToShow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.choice
+import io.kotest.property.arbitrary.constant
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
+
+private const val MARKER: String = "s3cr3t"
+private const val TOKEN: String = "--token"
+private const val TOKEN_VARIABLE: String = "VAULT_TOKEN"
+
+private val refusingEverything: Converter<String> = Converter { raw -> throw ConversionException("is not $raw") }
+
+private val secrets: Arb<String> = Arb.choice(
+    Arb.string(),
+    Arb.constant(HostileFragments.CLEAR_SCREEN),
+    Arb.constant(HostileFragments.FORGED_LOG_LINE),
+    Arb.constant(HostileFragments.RIGHT_TO_LEFT_OVERRIDE),
+    Arb.constant(HostileFragments.LONE_HIGH_SURROGATE),
+)
+
+private val vault: Cli = cli("vault") {
+    val token by optional(TOKEN, type = refusingEverything) {
+        sensitive()
+        fromEnvironment(TOKEN_VARIABLE)
+    }
+    run { terminal.write(token.orEmpty()) }
+}
+
+class SecrecyPropertyTest : FunSpec({
+    test("a refused sensitive value is never shown, however often and wherever it is given") {
+        checkAll(secrets) { fragment ->
+            val secret = "$MARKER$fragment"
+            val argvs = listOf(
+                listOf(TOKEN, secret),
+                listOf(TOKEN, secret, TOKEN, secret),
+                listOf("$TOKEN=$secret"),
+            )
+            for (argv in argvs) {
+                val terminal = RecordingTerminal()
+                vault.execute(argv = argv, environment = mapOf(TOKEN_VARIABLE to secret), terminal = terminal)
+                val shown = terminal.stdout + terminal.stderr
+
+                shown shouldNotContain MARKER
+                shown.lines().all { line -> isSafeToShow(line) } shouldBe true
+            }
+        }
+    }
+
+    test("a refused sensitive value from the environment is never shown") {
+        checkAll(secrets) { fragment ->
+            val terminal = RecordingTerminal()
+            vault.execute(
+                argv = emptyList(),
+                environment = mapOf(TOKEN_VARIABLE to "$MARKER$fragment"),
+                terminal = terminal,
+            )
+
+            terminal.stderr shouldNotContain MARKER
+        }
+    }
+})

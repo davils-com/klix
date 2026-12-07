@@ -17,8 +17,11 @@ package com.davils.klix.core
 
 import com.davils.klix.core.declaration.CommandBuilder
 import com.davils.klix.core.internal.CommandSpec
+import com.davils.klix.core.internal.Execution
 import com.davils.klix.core.internal.isCommandName
 import com.davils.klix.core.internal.shown
+import com.davils.knot.shutdown.exit.ExitCode
+import com.davils.kore.core.processEnvironment
 
 /**
  * A command line program: its root command, its subcommands and their actions, as [cli] declared them.
@@ -40,6 +43,38 @@ public class Cli internal constructor(
     init {
         declare()
     }
+
+    /**
+     * Reads [argv], gives every value of the reached command its value and runs the action of that command.
+     *
+     * A value is taken from the command line first, then from the environment variable it declares, where a variable
+     * set to the empty text counts as not set, then from its default. Every problem of the command line is written to
+     * the standard error of [terminal], each on its own line, followed by where to find the usage, and the command
+     * ends with [CommandExitCodes.USAGE] without running its action. A sensitive value is never written: an error
+     * shows `****` in its place.
+     *
+     * `--help` writes the help of the command reached so far and `--version` the name and version of the program,
+     * both to the standard output, and both end with [CommandExitCodes.SUCCESS]. A command with subcommands but no
+     * action of its own writes its help to the standard error and ends with [CommandExitCodes.USAGE].
+     *
+     * The action ends with [CommandExitCodes.SUCCESS] when it returns, with the code it gave to [RunScope.fail], or
+     * with [CommandExitCodes.SOFTWARE] when it throws anything else, whose message is never written. The cancellation
+     * of the calling coroutine is thrown on as it is.
+     *
+     * The commands are declared anew for every call, so calls never share a value.
+     *
+     * @param argv the arguments of the command line, without the name of the program.
+     * @param environment the environment variables to read, those of the running process by default.
+     * @param terminal the terminal to write to, the one of the running process by default.
+     * @return the exit code of the command.
+     * @throws kotlin.coroutines.cancellation.CancellationException if the calling coroutine is cancelled.
+     * @since 1.0.0
+     */
+    public suspend fun execute(
+        argv: List<String>,
+        environment: Map<String, String> = processEnvironment(),
+        terminal: Terminal = Terminal.standard(),
+    ): ExitCode = Execution(root = declare(), terminal = terminal, environment = environment).run(argv)
 
     internal fun declare(): CommandSpec {
         val builder = CommandBuilder(listOf(name))

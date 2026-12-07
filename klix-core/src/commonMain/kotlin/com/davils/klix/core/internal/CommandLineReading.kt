@@ -66,17 +66,17 @@ internal class CommandLineReading(root: CommandSpec, private val argv: List<Stri
 
     private fun readOption(name: String, attached: String?) {
         val option = current.values.firstOrNull { value -> !value.kind.isArgument && name in value.names }
-        when {
-            option == null -> problems += withSuggestion(
-                message = "unknown option ${shown(name)}",
-                token = name,
-                candidates = candidatesFor(name),
-            )
+            ?: return unknownOption(name)
+        if (option.kind == ValueKind.FLAG) return readFlag(option, attached)
+        readValue(option, attached)
+    }
 
-            option.kind == ValueKind.FLAG -> readFlag(option, attached)
-
-            !option.kind.isArgument -> readValue(option, attached)
-        }
+    private fun unknownOption(name: String) {
+        problems += withSuggestion(
+            message = "unknown option ${shown(name)}",
+            token = name,
+            candidates = candidatesFor(name),
+        )
     }
 
     private fun readValue(option: ValueSpec<*, *>, attached: String?) {

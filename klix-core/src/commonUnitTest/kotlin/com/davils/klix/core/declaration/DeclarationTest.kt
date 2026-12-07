@@ -122,6 +122,13 @@ class DeclarationTest : FunSpec({
             } shouldContain "-vv"
         }
 
+        test("a name of two characters without a dash is refused") {
+            refusalOf {
+                flag(VERBOSE, "vv")
+                run {}
+            } shouldContain "\"vv\""
+        }
+
         test("a short name of a sign instead of a letter or digit is refused") {
             refusalOf {
                 flag(VERBOSE, "-?")
@@ -369,6 +376,13 @@ class DeclarationTest : FunSpec({
             val word by handles.single()
 
             shouldThrow<IllegalStateException> { word.length }.message.orEmpty() shouldContain WORD
+        }
+
+        test("is given once per execution and never replaced") {
+            val handle = ValueHandle<String>("<word>")
+            handle.bind(WORD)
+
+            shouldThrow<IllegalStateException> { handle.bind(VERBOSE) }.message.orEmpty() shouldContain "bound twice"
         }
     }
 })

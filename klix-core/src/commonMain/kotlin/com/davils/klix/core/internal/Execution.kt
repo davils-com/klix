@@ -1,0 +1,96 @@
+/*
+ * Copyright 2026 Davils
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(DavilsInternal::class)
+
+package com.davils.klix.core.internal
+
+import com.davils.klix.core.CommandExitCodes
+import com.davils.klix.core.RunScope
+import com.davils.klix.core.Terminal
+import com.davils.knot.shutdown.exit.ExitCode
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.text.SafeText
+
+private const val UNKNOWN_TYPE: String = "an unknown type"
+
+internal class Execution(
+    private val root: CommandSpec,
+    private val terminal: Terminal,
+    private val environment: Map<String, String>,
+) {
+    suspend fun run(argv: List<String>): ExitCode {
+        val line = CommandLineReader(root).read(argv)
+        return when (line.request) {
+            Request.HELP -> written(helpText(line.command))
+            Request.VERSION -> written("${root.name} ${root.version.orEmpty()}\n")
+            Request.RUN -> ran(line)
+        }
+    }
+
+    private fun written(text: String): ExitCode {
+        terminal.write(text)
+        return CommandExitCodes.SUCCESS
+    }
+
+    private suspend fun ran(line: CommandLine): ExitCode {
+        val values = line.path.flatMap { command -> command.values }
+        val resolved = values.map { value ->
+            resolved(
+                spec = value,
+                given = line.raw[value],
+                environment = environment,
+            )
+        }
+        resolved.flatMap { value -> value.warnings }.forEach { warning -> terminal.writeError("warning: $warning\n") }
+        val problems = line.problems + resolved.flatMap { value -> value.problems }
+        if (problems.isNotEmpty()) return reported(line.command, problems)
+        resolved.forEach { value -> value.bind() }
+        return acted(line.command)
+    }
+
+    private fun reported(command: CommandSpec, problems: List<String>): ExitCode {
+        val listed = problems.joinToString(separator = "") { problem -> "error: $problem\n" }
+        terminal.writeError("$listed\nRun ${commandLabel(command.path + HELP_LONG)} for usage.\n")
+        return CommandExitCodes.USAGE
+    }
+
+    private suspend fun acted(command: CommandSpec): ExitCode {
+        val action = command.action ?: return usageOnly(command)
+        val outcome = attempted { RunScope(terminal).action() }
+        return outcome.fold(
+            onSuccess = { CommandExitCodes.SUCCESS },
+            onFailure = { failure -> failed(command, failure) },
+        )
+    }
+
+    private fun usageOnly(command: CommandSpec): ExitCode {
+        terminal.writeError(helpText(command))
+        return CommandExitCodes.USAGE
+    }
+
+    private fun failed(command: CommandSpec, failure: Throwable): ExitCode {
+        val expected = failure as? CommandFailure ?: return unexpected(command, failure)
+        terminal.writeError("error: ${SafeText.text(expected.reason)}\n")
+        return expected.exitCode
+    }
+
+    private fun unexpected(command: CommandSpec, failure: Throwable): ExitCode {
+        val type = failure::class.simpleName ?: UNKNOWN_TYPE
+        terminal.writeError("error: ${commandLabel(command.path)} failed unexpectedly ($type)\n")
+        return CommandExitCodes.SOFTWARE
+    }
+}

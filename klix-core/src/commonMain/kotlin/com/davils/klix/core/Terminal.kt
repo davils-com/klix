@@ -15,6 +15,8 @@
  */
 package com.davils.klix.core
 
+import com.davils.klix.core.internal.standardTerminal
+
 /**
  * The terminal a command line program reads from and writes to.
  *
@@ -47,4 +49,23 @@ public interface Terminal {
      * @since 1.0.0
      */
     public fun writeError(text: String)
+
+    /**
+     * Creates terminals.
+     *
+     * @since 1.0.0
+     */
+    public companion object {
+        /**
+         * Returns the terminal of the running process: its standard output and standard error.
+         *
+         * On the JVM it is interactive when the process has a console that is a terminal. On WebAssembly it writes
+         * through `process.stdout` and `process.stderr` under Node.js, through the console otherwise, and it is never
+         * interactive, so a command behaves there as on a build server.
+         *
+         * @return the terminal of the running process.
+         * @since 1.0.0
+         */
+        public fun standard(): Terminal = standardTerminal()
+    }
 }

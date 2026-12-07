@@ -38,6 +38,8 @@ private const val OFFSET: String = "--offset"
 private const val NAME: String = "<name>"
 private const val NOPE: String = "--nope"
 private const val HELP: String = "--help"
+private const val VERSION: String = "--version"
+private const val UNKNOWN_VERSION: String = """unknown option "--version""""
 
 private fun readAll(argv: List<String>): CommandLine = CommandLineReader(initializer().declare()).read(argv)
 
@@ -126,7 +128,7 @@ class CommandLineReaderTest : FunSpec({
         }
 
         test("options of a parent are not read after its subcommand") {
-            problemsOf(INIT, APP, "--version").single() shouldBe """unknown option "--version""""
+            problemsOf(INIT, APP, VERSION).single() shouldBe UNKNOWN_VERSION
         }
     }
 
@@ -165,8 +167,20 @@ class CommandLineReaderTest : FunSpec({
             valuesOf(INIT, "--", HELP)[NAME] shouldBe listOf(HELP)
         }
 
+        test("version is an unknown option of a program without a version") {
+            val unversioned = cli("plain") { run {} }.declare()
+
+            val problems = CommandLineReader(unversioned).read(listOf(VERSION)).problems
+
+            problems.single() shouldBe UNKNOWN_VERSION
+        }
+
+        test("a misspelt version on the root is suggested") {
+            problemsOf("--versoin").single() shouldBe """unknown option "--versoin"; did you mean "--version"?"""
+        }
+
         test("version on the root asks for the version") {
-            read("--version").request shouldBe Request.VERSION
+            read(VERSION).request shouldBe Request.VERSION
         }
 
         test("a plain command line asks to run") {
