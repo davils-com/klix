@@ -21,4 +21,5 @@ module com.davils.klix.core {
     requires transitive kotlinx.coroutines.core;
 
     exports com.davils.klix.core;
+    exports com.davils.klix.core.declaration;
 }

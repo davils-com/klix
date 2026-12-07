@@ -1,3 +1,12 @@
+public final class com/davils/klix/core/Cli {
+	public final fun getName ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/klix/core/ClisKt {
+	public static final fun cli (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/Cli;
+}
+
 public final class com/davils/klix/core/CommandExitCodes {
 	public static final field INSTANCE Lcom/davils/klix/core/CommandExitCodes;
 	public final fun getCANCELLED-r1j2jA8 ()I
@@ -14,5 +23,62 @@ public final class com/davils/klix/core/Limits {
 	public static final field MAX_COMMAND_DEPTH I
 	public static final field MAX_DECLARATIONS I
 	public static final field MAX_REPEATS I
+}
+
+public final class com/davils/klix/core/RunScope {
+	public final fun fail-AavkeFQ (Ljava/lang/String;I)Ljava/lang/Void;
+	public static synthetic fun fail-AavkeFQ$default (Lcom/davils/klix/core/RunScope;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/Void;
+	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
+}
+
+public abstract interface class com/davils/klix/core/Terminal {
+	public abstract fun isInteractive ()Z
+	public abstract fun write (Ljava/lang/String;)V
+	public abstract fun writeError (Ljava/lang/String;)V
+}
+
+public final class com/davils/klix/core/declaration/CommandBuilder {
+	public final fun argument (Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun argument (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun argument$default (Lcom/davils/klix/core/declaration/CommandBuilder;Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun argument$default (Lcom/davils/klix/core/declaration/CommandBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun command (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun defaulted ([Ljava/lang/String;Ljava/lang/Object;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun defaulted ([Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun defaulted$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Ljava/lang/Object;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun defaulted$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun flag ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun flag$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun multiple ([Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun multiple ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun multiple$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun multiple$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun optional ([Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun optional ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun optional$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun optional$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun optionalArgument (Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun optionalArgument$default (Lcom/davils/klix/core/declaration/CommandBuilder;Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun required ([Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun required ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun required$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun required$default (Lcom/davils/klix/core/declaration/CommandBuilder;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun run (Lkotlin/jvm/functions/Function2;)V
+	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setVersion (Ljava/lang/String;)V
+}
+
+public final class com/davils/klix/core/declaration/ValueBuilder {
+	public final fun describedAs (Ljava/lang/String;)V
+	public final fun fromEnvironment (Ljava/lang/String;)V
+	public final fun sensitive ()V
+}
+
+public final class com/davils/klix/core/declaration/ValueHandle {
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
 }
 

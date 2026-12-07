@@ -6,6 +6,66 @@
 // - Show declarations: true
 
 // Library unique name: <com.davils:klix-core>
+abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Terminal|null[0]
+    abstract val isInteractive // com.davils.klix.core/Terminal.isInteractive|{}isInteractive[0]
+        abstract fun <get-isInteractive>(): kotlin/Boolean // com.davils.klix.core/Terminal.isInteractive.<get-isInteractive>|<get-isInteractive>(){}[0]
+
+    abstract fun write(kotlin/String) // com.davils.klix.core/Terminal.write|write(kotlin.String){}[0]
+    abstract fun writeError(kotlin/String) // com.davils.klix.core/Terminal.writeError|writeError(kotlin.String){}[0]
+}
+
+final class <#A: kotlin/Any?> com.davils.klix.core.declaration/ValueBuilder { // com.davils.klix.core.declaration/ValueBuilder|null[0]
+    final fun describedAs(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.describedAs|describedAs(kotlin.String){}[0]
+    final fun fromEnvironment(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.fromEnvironment|fromEnvironment(kotlin.String){}[0]
+    final fun sensitive() // com.davils.klix.core.declaration/ValueBuilder.sensitive|sensitive(){}[0]
+}
+
+final class <#A: out kotlin/Any?> com.davils.klix.core.declaration/ValueHandle { // com.davils.klix.core.declaration/ValueHandle|null[0]
+    final val name // com.davils.klix.core.declaration/ValueHandle.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.davils.klix.core.declaration/ValueHandle.name.<get-name>|<get-name>(){}[0]
+
+    final fun getValue(kotlin/Any?, kotlin.reflect/KProperty<*>): #A // com.davils.klix.core.declaration/ValueHandle.getValue|getValue(kotlin.Any?;kotlin.reflect.KProperty<*>){}[0]
+    final fun toString(): kotlin/String // com.davils.klix.core.declaration/ValueHandle.toString|toString(){}[0]
+}
+
+final class com.davils.klix.core.declaration/CommandBuilder { // com.davils.klix.core.declaration/CommandBuilder|null[0]
+    final var description // com.davils.klix.core.declaration/CommandBuilder.description|{}description[0]
+        final fun <get-description>(): kotlin/String // com.davils.klix.core.declaration/CommandBuilder.description.<get-description>|<get-description>(){}[0]
+        final fun <set-description>(kotlin/String) // com.davils.klix.core.declaration/CommandBuilder.description.<set-description>|<set-description>(kotlin.String){}[0]
+    final var version // com.davils.klix.core.declaration/CommandBuilder.version|{}version[0]
+        final fun <get-version>(): kotlin/String? // com.davils.klix.core.declaration/CommandBuilder.version.<get-version>|<get-version>(){}[0]
+        final fun <set-version>(kotlin/String?) // com.davils.klix.core.declaration/CommandBuilder.version.<set-version>|<set-version>(kotlin.String?){}[0]
+
+    final fun <#A1: kotlin/Any> argument(kotlin/String, com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<#A1> // com.davils.klix.core.declaration/CommandBuilder.argument|argument(kotlin.String;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> defaulted(kotlin/Array<out kotlin/String>..., #A1, com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<#A1> // com.davils.klix.core.declaration/CommandBuilder.defaulted|defaulted(kotlin.Array<out|kotlin.String>...;0:0;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> multiple(kotlin/Array<out kotlin/String>..., com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin.collections/List<#A1>> // com.davils.klix.core.declaration/CommandBuilder.multiple|multiple(kotlin.Array<out|kotlin.String>...;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> optional(kotlin/Array<out kotlin/String>..., com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<#A1?> // com.davils.klix.core.declaration/CommandBuilder.optional|optional(kotlin.Array<out|kotlin.String>...;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> optionalArgument(kotlin/String, com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<#A1?> // com.davils.klix.core.declaration/CommandBuilder.optionalArgument|optionalArgument(kotlin.String;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun <#A1: kotlin/Any> required(kotlin/Array<out kotlin/String>..., com.davils.kore.core.arguments.conversion/Converter<#A1>, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<#A1>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<#A1> // com.davils.klix.core.declaration/CommandBuilder.required|required(kotlin.Array<out|kotlin.String>...;com.davils.kore.core.arguments.conversion.Converter<0:0>;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+    final fun argument(kotlin/String, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/String>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin/String> // com.davils.klix.core.declaration/CommandBuilder.argument|argument(kotlin.String;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.String>,kotlin.Unit>){}[0]
+    final fun command(kotlin/String, kotlin/Function1<com.davils.klix.core.declaration/CommandBuilder, kotlin/Unit>) // com.davils.klix.core.declaration/CommandBuilder.command|command(kotlin.String;kotlin.Function1<com.davils.klix.core.declaration.CommandBuilder,kotlin.Unit>){}[0]
+    final fun defaulted(kotlin/Array<out kotlin/String>..., kotlin/String, kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/String>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin/String> // com.davils.klix.core.declaration/CommandBuilder.defaulted|defaulted(kotlin.Array<out|kotlin.String>...;kotlin.String;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.String>,kotlin.Unit>){}[0]
+    final fun flag(kotlin/Array<out kotlin/String>..., kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/Boolean>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin/Boolean> // com.davils.klix.core.declaration/CommandBuilder.flag|flag(kotlin.Array<out|kotlin.String>...;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.Boolean>,kotlin.Unit>){}[0]
+    final fun multiple(kotlin/Array<out kotlin/String>..., kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/String>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin.collections/List<kotlin/String>> // com.davils.klix.core.declaration/CommandBuilder.multiple|multiple(kotlin.Array<out|kotlin.String>...;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.String>,kotlin.Unit>){}[0]
+    final fun optional(kotlin/Array<out kotlin/String>..., kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/String>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin/String?> // com.davils.klix.core.declaration/CommandBuilder.optional|optional(kotlin.Array<out|kotlin.String>...;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.String>,kotlin.Unit>){}[0]
+    final fun required(kotlin/Array<out kotlin/String>..., kotlin/Function1<com.davils.klix.core.declaration/ValueBuilder<kotlin/String>, kotlin/Unit> = ...): com.davils.klix.core.declaration/ValueHandle<kotlin/String> // com.davils.klix.core.declaration/CommandBuilder.required|required(kotlin.Array<out|kotlin.String>...;kotlin.Function1<com.davils.klix.core.declaration.ValueBuilder<kotlin.String>,kotlin.Unit>){}[0]
+    final fun run(kotlin.coroutines/SuspendFunction1<com.davils.klix.core/RunScope, kotlin/Unit>) // com.davils.klix.core.declaration/CommandBuilder.run|run(kotlin.coroutines.SuspendFunction1<com.davils.klix.core.RunScope,kotlin.Unit>){}[0]
+}
+
+final class com.davils.klix.core/Cli { // com.davils.klix.core/Cli|null[0]
+    final val name // com.davils.klix.core/Cli.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.davils.klix.core/Cli.name.<get-name>|<get-name>(){}[0]
+
+    final fun toString(): kotlin/String // com.davils.klix.core/Cli.toString|toString(){}[0]
+}
+
+final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|null[0]
+    final val terminal // com.davils.klix.core/RunScope.terminal|{}terminal[0]
+        final fun <get-terminal>(): com.davils.klix.core/Terminal // com.davils.klix.core/RunScope.terminal.<get-terminal>|<get-terminal>(){}[0]
+
+    final fun fail(kotlin/String, com.davils.knot.shutdown.exit/ExitCode = ...): kotlin/Nothing // com.davils.klix.core/RunScope.fail|fail(kotlin.String;com.davils.knot.shutdown.exit.ExitCode){}[0]
+}
+
 final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]
     final val CANCELLED // com.davils.klix.core/CommandExitCodes.CANCELLED|{}CANCELLED[0]
         final fun <get-CANCELLED>(): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/CommandExitCodes.CANCELLED.<get-CANCELLED>|<get-CANCELLED>(){}[0]
@@ -31,3 +91,5 @@ final object com.davils.klix.core/Limits { // com.davils.klix.core/Limits|null[0
     final const val MAX_REPEATS // com.davils.klix.core/Limits.MAX_REPEATS|{}MAX_REPEATS[0]
         final fun <get-MAX_REPEATS>(): kotlin/Int // com.davils.klix.core/Limits.MAX_REPEATS.<get-MAX_REPEATS>|<get-MAX_REPEATS>(){}[0]
 }
+
+final fun com.davils.klix.core/cli(kotlin/String, kotlin/Function1<com.davils.klix.core.declaration/CommandBuilder, kotlin/Unit>): com.davils.klix.core/Cli // com.davils.klix.core/cli|cli(kotlin.String;kotlin.Function1<com.davils.klix.core.declaration.CommandBuilder,kotlin.Unit>){}[0]
