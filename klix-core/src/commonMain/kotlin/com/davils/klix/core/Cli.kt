@@ -18,6 +18,8 @@ package com.davils.klix.core
 import com.davils.klix.core.declaration.CommandBuilder
 import com.davils.klix.core.internal.CommandSpec
 import com.davils.klix.core.internal.Execution
+import com.davils.klix.core.internal.commandLabel
+import com.davils.klix.core.internal.helpText
 import com.davils.klix.core.internal.isCommandName
 import com.davils.klix.core.internal.shown
 import com.davils.knot.shutdown.exit.ExitCode
@@ -75,6 +77,27 @@ public class Cli internal constructor(
         environment: Map<String, String> = processEnvironment(),
         terminal: Terminal = Terminal.standard(),
     ): ExitCode = Execution(root = declare(), terminal = terminal, environment = environment).run(argv)
+
+    /**
+     * Returns the help of the command at [commandPath], as `--help` writes it.
+     *
+     * The help shows how the command is called, its description, its subcommands, its arguments and its options with
+     * their type, their choices, their default, whether they repeat and the environment variable they read. The
+     * default of a sensitive value is never shown, and every text of the declaration is escaped.
+     *
+     * @param commandPath the names of the subcommands below the program, such as `listOf("init")`; empty for the
+     * program itself.
+     * @return the help, with a line break at its end.
+     * @throws IllegalArgumentException if no command has the path [commandPath].
+     * @since 1.0.0
+     */
+    public fun help(commandPath: List<String> = emptyList()): String {
+        val command = commandPath.fold(declare()) { current, name ->
+            val found = current.subcommands.firstOrNull { child -> child.name == name }
+            requireNotNull(found) { "There is no command ${commandLabel(listOf(this.name) + commandPath)}" }
+        }
+        return helpText(command)
+    }
 
     internal fun declare(): CommandSpec {
         val builder = CommandBuilder(listOf(name))

@@ -60,6 +60,7 @@ final class com.davils.klix.core/Cli { // com.davils.klix.core/Cli|null[0]
     final val name // com.davils.klix.core/Cli.name|{}name[0]
         final fun <get-name>(): kotlin/String // com.davils.klix.core/Cli.name.<get-name>|<get-name>(){}[0]
 
+    final fun help(kotlin.collections/List<kotlin/String> = ...): kotlin/String // com.davils.klix.core/Cli.help|help(kotlin.collections.List<kotlin.String>){}[0]
     final fun toString(): kotlin/String // com.davils.klix.core/Cli.toString|toString(){}[0]
     final suspend fun execute(kotlin.collections/List<kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., com.davils.klix.core/Terminal = ...): com.davils.knot.shutdown.exit/ExitCode // com.davils.klix.core/Cli.execute|execute(kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>;com.davils.klix.core.Terminal){}[0]
 }
