@@ -118,27 +118,27 @@ class ExecuteTest : FunSpec({
         }
 
         test("a flag reads its environment variable as a boolean") {
-            var isVerboseSeen: Boolean? = null
+            val verboseValues = mutableListOf<Boolean>()
             val program = cli("echo") {
                 val isVerbose by flag(VERBOSE) { fromEnvironment("ECHO_VERBOSE") }
-                run { isVerboseSeen = isVerbose }
+                run { verboseValues += isVerbose }
             }
 
             executed(program, emptyList(), mapOf("ECHO_VERBOSE" to "true"))
 
-            isVerboseSeen shouldBe true
+            verboseValues shouldBe listOf(true)
         }
 
         test("the values of every command on the way are read") {
-            var isVerboseSeen: Boolean? = null
+            val verboseValues = mutableListOf<Boolean>()
             val program = cli("echo") {
                 val isVerbose by flag(VERBOSE)
-                command("say") { run { isVerboseSeen = isVerbose } }
+                command("say") { run { verboseValues += isVerbose } }
             }
 
             executed(program, listOf(VERBOSE, "say")).exitCode shouldBe CommandExitCodes.SUCCESS
 
-            isVerboseSeen shouldBe true
+            verboseValues shouldBe listOf(true)
         }
 
         test("a second execute does not see the values of the first") {
@@ -214,15 +214,15 @@ class ExecuteTest : FunSpec({
         }
 
         test("a value is never read from a variable it did not declare") {
-            var seen: Int? = null
+            val seen = mutableListOf<Int?>()
             val program = cli("echo") {
                 val number by optionalArgument(WORD, type = Converters.int)
-                run { seen = number }
+                run { seen += number }
             }
 
             executed(program, emptyList(), mapOf("" to "42"))
 
-            seen.shouldBeNull()
+            seen shouldBe listOf(null)
         }
 
         test("a converter that throws an Error is reported as an invalid value, not as a crash") {
