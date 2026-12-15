@@ -1,11 +1,11 @@
 [versions]
 # build
-kotlin = "2.4.21"
-kreate = "5.7.1"
+kotlin = "2.5.0"
+kreate = "5.11.0"
 
 # davils
-kore = "3.2.0"
-knot = "3.0.0"
+kore = "3.4.1"
+knot = "4.0.0"
 
 # kotlinx
 coroutines = "1.11.0"

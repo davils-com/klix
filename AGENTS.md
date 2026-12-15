@@ -194,10 +194,6 @@ texts of a declaration come from the author of the tool. klix is built so that a
   ```
 
 - klix builds only with released versions of Kreate, Kore and knot; a snapshot is never put into the catalog.
-- **Open until Kore 3.3.0 is released:** klix 1.0.0 needs `ChoiceConverter` of Kore 3.3.0. Until that release the
-  catalog and the locks stay on Kore 3.2.0, and klix builds only in Kreate's local mode against a
-  `kreateLocalPublish` of Kore, never in CI. With the release, the catalog moves to 3.3.0 and the locks are
-  refreshed.
 
 ## Kore internals
 
