@@ -105,9 +105,12 @@ not analyse them.
   local `@OptIn` and never appears in a public signature.
 - **Nothing global.** No mutable singletons, no static configuration and no threads or timers of the library's own. The
   one sanctioned exception is `Cli.main` in `src/jvmAndNativeMain/kotlin/com/davils/klix/core/Mains.kt`, the one place
-  that blocks a thread with `runBlocking` and ends the process with `exitProcess`, and only when a `main` function calls
-  it. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude that file and no other. Executing a command has no
-  effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher of its own.
+  that blocks a thread with `runBlocking` and ends the process, and only when a `main` function calls it. It ends the
+  process through `endProcess`, whose `actual` in `Mains.jvm.kt` and `Mains.native.kt` calls `exitProcess`, because the
+  Kotlin standard library offers `exitProcess` to the JVM and to Kotlin/Native separately and not to the source set they
+  share. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude these three files and no other. Executing a
+  command has no effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher
+  of its own.
 - **No logging.** klix writes to the `Terminal` it is given and nowhere else.
 - **No reflection.** Nothing beyond the `KProperty` parameter of `getValue`, and never `kotlin-reflect`, so a tool
   built with klix can later be compiled with GraalVM `native-image`.

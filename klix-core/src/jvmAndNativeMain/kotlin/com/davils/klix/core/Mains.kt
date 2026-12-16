@@ -16,7 +16,6 @@
 package com.davils.klix.core
 
 import kotlinx.coroutines.runBlocking
-import kotlin.system.exitProcess
 
 /**
  * Executes this program with the arguments of a `main` function and ends the process with its exit code.
@@ -36,9 +35,11 @@ import kotlin.system.exitProcess
  * @since 1.0.0
  */
 public fun Cli.main(argv: Array<String>): Nothing =
-    runMain(argv = argv, terminal = Terminal.standard()) { code -> exitProcess(code) }
+    runMain(argv = argv, terminal = Terminal.standard()) { code -> endProcess(code) }
 
 internal fun Cli.runMain(argv: Array<String>, terminal: Terminal, exit: (Int) -> Nothing): Nothing {
     val exitCode = runBlocking { execute(argv = argv.toList(), terminal = terminal) }
     exit(exitCode.value)
 }
+
+internal expect fun endProcess(code: Int): Nothing

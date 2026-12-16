@@ -119,6 +119,8 @@ potential-bugs:
     active: true
     excludes:
       - '**/klix/core/Mains.kt'
+      - '**/klix/core/Mains.jvm.kt'
+      - '**/klix/core/Mains.native.kt'
   # Tests cast public collections to MutableList on purpose, to prove that they cannot be changed.
   DontDowncastCollectionTypes:
     active: true
@@ -159,6 +161,8 @@ style:
     active: true
     excludes:
       - '**/klix/core/Mains.kt'
+      - '**/klix/core/Mains.jvm.kt'
+      - '**/klix/core/Mains.native.kt'
     methods:
       - value: 'kotlin.io.print'
         reason: 'A library never writes to the standard streams. Return the result and let the caller decide where it goes.'
