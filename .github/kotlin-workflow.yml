@@ -30,9 +30,11 @@ check:
 
 policy:
   # The terminal of a command line differs between operating systems, so develop, main and a tag run on Windows too.
+  # develop also runs on macOS, the only host whose tests reach the macosArm64 target. kotlin-workflow makes it an
+  # optional runner there, which runs only the tests of its own platform and holds nothing up.
   push-develop:
     stages: [check, snapshot]
-    os: [ubuntu-latest, windows-latest]
+    os: [ubuntu-latest, windows-latest, macos-latest]
     overrides:
       check:
         reproducible: { enabled: true }
@@ -70,6 +72,15 @@ release:
       - path: com/davils/klix-core-wasm-js
         artifact: klix-core-wasm-js
         task: ":klix-core:publishWasmJsPublicationToDavilsRepository"
+      - path: com/davils/klix-core-linuxx64
+        artifact: klix-core-linuxx64
+        task: ":klix-core:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/klix-core-macosarm64
+        artifact: klix-core-macosarm64
+        task: ":klix-core:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/klix-core-mingwx64
+        artifact: klix-core-mingwx64
+        task: ":klix-core:publishMingwX64PublicationToDavilsRepository"
       - path: com/davils/klix-core
         artifact: klix-core
         task: ":klix-core:publishKotlinMultiplatformPublicationToDavilsRepository"
