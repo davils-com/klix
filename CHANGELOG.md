@@ -29,4 +29,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error of the process, and `Cli.main` for a `main` function on the JVM and on Kotlin/Native.
 - **Five targets.** `klix-core` is published for `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and `mingwX64`, with the
   same behaviour on every target. `Cli.main` exists on every target but Wasm, which has no process to end, and on the
-  native targets the standard terminal writes through the C library.
+  native targets the standard terminal writes through the C library, and to a Windows console through its console
+  API, so text beyond ASCII shows whatever the code page of the console.

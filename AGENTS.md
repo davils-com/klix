@@ -40,8 +40,10 @@ downloads anything itself.
 - A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt`,
   `<Role>.wasmJs.kt` and `<Role>.native.kt` in `src/nativeMain/kotlin`, such as `standardTerminal` in `Terminals.kt`.
   klix declares no `expect` or `actual` class.
-- On the native targets the standard terminal writes through the C library of `platform.posix`, which every native
-  target has, including `mingwX64`.
+- On the native targets the standard terminal writes UTF-8 through the C library of `platform.posix`, except to a
+  Windows console: there `src/mingwMain/kotlin` writes UTF-16 with `WriteConsoleW`, so the text does not depend on the
+  code page of the console. `writeStandardOutput` and `writeStandardError` in `StandardStreams.kt` of `nativeMain`
+  are the `expect` for it, with their `actual` in `src/linuxMain`, `src/macosMain` and `src/mingwMain`.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.
 - JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level
@@ -147,7 +149,8 @@ texts of a declaration come from the author of the tool. klix is built so that a
 - One `context` per behaviour or function; test names read as sentences.
 - Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM, on Wasm and on the native target of the host, in
   the package of the code they test. A test of `src/jvmAndNativeMain` lives in `src/jvmAndNativeUnitTest/kotlin`, a
-  test that needs the JVM in `src/jvmUnitTest/kotlin`. `src/test` is rejected by the build.
+  test that needs the JVM in `src/jvmUnitTest/kotlin` and one that needs Windows in `src/mingwX64Test/kotlin`.
+  `src/test` is rejected by the build.
 - Help is tested against golden texts; a change of the layout changes them in the same commit.
 - Property tests with adversarial generators for every security invariant.
 - Every change ships with its tests; a fixed weakness ships with a test that would have caught it.

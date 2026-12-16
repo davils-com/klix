@@ -59,8 +59,7 @@ The following are **not** vulnerabilities in klix:
 
 - `Terminal.standard()` writes the text klix gives it as it is. On the JVM it is interactive when the process has a
   console that is a terminal, on Kotlin/Native when the standard input and the standard output are both terminals; on
-  Wasm it is never interactive. On `mingwX64` it writes UTF-8, which a Windows console shows correctly only with the
-  UTF-8 code page. Raw mode, prompts and the restoration of the terminal are not part of 1.0.0.
+  Wasm it is never interactive. Raw mode, prompts and the restoration of the terminal are not part of 1.0.0.
 - `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`; it does not run a coordinated shutdown
   of knot yet.
 - `@DavilsInternal` is a compile-time opt-in, not an access boundary. Kotlin `internal` is public in JVM bytecode:
