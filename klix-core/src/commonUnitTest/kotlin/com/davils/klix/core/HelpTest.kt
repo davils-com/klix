@@ -131,8 +131,16 @@ class HelpTest : FunSpec({
                 run {}
             }.help()
 
-            help shouldContain "\n$long\n"
-            help shouldContain "--verbose  $long\n"
+            help shouldBe """
+                |Usage: tool [options]
+                |
+                |$long
+                |
+                |Options:
+                |      --verbose  $long
+                |  -h, --help     Show this help and exit
+                |
+            """.trimMargin()
         }
 
         test("of an unknown command is refused") {
