@@ -50,4 +50,19 @@ public class RunScope internal constructor(
      */
     public fun fail(message: String, exitCode: ExitCode = CommandExitCodes.FAILURE): Nothing =
         throw CommandFailure(reason = message, exitCode = exitCode)
+
+    /**
+     * Ends the command as [fail] does when [condition] holds, and returns otherwise.
+     *
+     * The message is escaped and shortened as for [fail]. It is built before the call, even when [condition] does
+     * not hold.
+     *
+     * @param condition whether the command fails.
+     * @param message what went wrong and, where possible, what the user can do about it.
+     * @param exitCode the exit code of the command, [CommandExitCodes.FAILURE] by default.
+     * @since 1.0.0
+     */
+    public fun failIf(condition: Boolean, message: String, exitCode: ExitCode = CommandExitCodes.FAILURE) {
+        if (condition) fail(message = message, exitCode = exitCode)
+    }
 }

@@ -125,10 +125,10 @@ texts of a declaration come from the author of the tool. klix is built so that a
   goes into `Limits`, never into a private constant.
 - **No input decides the complexity.** The grammar of the command line and the rules for names are written by hand or
   as `NameRule`s of Kore, never as regular expressions.
-- **Escape untrusted text exactly once, at the sink.** Every text that may come from input, an argument, the value of
-  an environment variable, the message of a `ConversionException` or of `fail`, and every text of a declaration in
-  the help, is written through `SafeText.text` or `SafeText.quoted` of Kore. Names and values are quoted with
-  `SafeText.quoted`, in double quotes. Names that a declaration rule already restricts to a safe alphabet, such as
+- **Escape untrusted text exactly once, at the sink.** Every text that may come from input, an argument, the value of an
+  environment variable, the message of a `ConversionException` or of `fail` and `failIf`, and every text of a
+  declaration in the help, is written through `SafeText.text` or `SafeText.quoted` of Kore. Names and values are quoted
+  with `SafeText.quoted`, in double quotes. Names that a declaration rule already restricts to a safe alphabet, such as
   the names of commands and options, are shown as they are.
 - **Sensitive values are secrets.** A value declared `sensitive()` appears only as `SafeText.REDACTED`: not in an
   error, not as the reason of its converter, not as a suggestion and not as a default in the help. A sensitive option

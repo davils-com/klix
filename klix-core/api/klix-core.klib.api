@@ -13,6 +13,7 @@ abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Termi
 
     abstract fun write(kotlin/String) // com.davils.klix.core/Terminal.write|write(kotlin.String){}[0]
     abstract fun writeError(kotlin/String) // com.davils.klix.core/Terminal.writeError|writeError(kotlin.String){}[0]
+    open fun writeln(kotlin/String = ...) // com.davils.klix.core/Terminal.writeln|writeln(kotlin.String){}[0]
 
     final object Companion { // com.davils.klix.core/Terminal.Companion|null[0]
         final fun standard(): com.davils.klix.core/Terminal // com.davils.klix.core/Terminal.Companion.standard|standard(){}[0]
@@ -71,6 +72,7 @@ final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|nul
         final fun <get-terminal>(): com.davils.klix.core/Terminal // com.davils.klix.core/RunScope.terminal.<get-terminal>|<get-terminal>(){}[0]
 
     final fun fail(kotlin/String, com.davils.knot.shutdown.exit/ExitCode = ...): kotlin/Nothing // com.davils.klix.core/RunScope.fail|fail(kotlin.String;com.davils.knot.shutdown.exit.ExitCode){}[0]
+    final fun failIf(kotlin/Boolean, kotlin/String, com.davils.knot.shutdown.exit/ExitCode = ...) // com.davils.klix.core/RunScope.failIf|failIf(kotlin.Boolean;kotlin.String;com.davils.knot.shutdown.exit.ExitCode){}[0]
 }
 
 final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]

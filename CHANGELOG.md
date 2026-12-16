@@ -23,10 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Help and version.** `--help` and `-h` write the generated help of a command, `--version` the version of the
   program, and `Cli.help` returns the help as text.
 - **Exit codes.** `CommandExitCodes` for success, failure, usage, an unexpected failure of the software and
-  cancellation; `RunScope.fail` ends an action with a message and a code of its choice, and an unexpected exception
-  ends it with code 70 without showing its message.
+  cancellation; `RunScope.fail` ends an action with a message and a code of its choice, `RunScope.failIf` does so when a
+  condition holds, and an unexpected exception ends it with code 70 without showing its message.
 - **A terminal and an entry point for a process.** `Terminal` with `Terminal.standard()` for the standard output and
-  error of the process, and `Cli.main` for a `main` function on the JVM and on Kotlin/Native.
+  error of the process, `Terminal.writeln` for a line, and `Cli.main` for a `main` function on the JVM and on
+  Kotlin/Native.
 - **Five targets.** `klix-core` is published for `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and `mingwX64`, with the
   same behaviour on every target. `Cli.main` exists on every target but Wasm, which has no process to end, and on the
   native targets the standard terminal writes through the C library, and to a Windows console through its console

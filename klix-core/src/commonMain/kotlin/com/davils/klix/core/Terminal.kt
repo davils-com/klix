@@ -43,6 +43,18 @@ public interface Terminal {
     public fun write(text: String)
 
     /**
+     * Writes [text] and a line break to the standard output, as given.
+     *
+     * The line break is `\n` on every target. Unless an implementation overrides it, it writes through [write].
+     *
+     * @param text the text of the line, without its line break; empty for an empty line.
+     * @since 1.0.0
+     */
+    public fun writeln(text: String = "") {
+        write("$text\n")
+    }
+
+    /**
      * Writes [text] to the standard error, as given.
      *
      * @param text the text, with its own line breaks.

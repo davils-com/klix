@@ -65,8 +65,8 @@ val davils = cli("davils") {
         val isYes by flag("--yes", "-y") { describedAs("Accept every default") }
 
         run {
-            if (token == null) fail("set DAVILS_TOKEN to create a project")
-            terminal.write("Creating $name from $template with ${features.size} features\n")
+            failIf(token == null, "set DAVILS_TOKEN to create a project")
+            terminal.writeln("Creating $name from $template with ${features.size} features")
         }
     }
 }
@@ -130,7 +130,7 @@ Run "davils init --help" for usage.
 | Exit code | Constant | Meaning |
 |---|---|---|
 | 0 | `CommandExitCodes.SUCCESS` | The command did what it was asked |
-| 1 | `CommandExitCodes.FAILURE` | The action reported a failure with `fail` |
+| 1 | `CommandExitCodes.FAILURE` | The action reported a failure with `fail` or `failIf` |
 | 2 | `CommandExitCodes.USAGE` | The command line could not be read |
 | 70 | `CommandExitCodes.SOFTWARE` | The action failed with an exception it did not report |
 | 130 | `CommandExitCodes.CANCELLED` | The user cancelled the command |

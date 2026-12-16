@@ -52,6 +52,7 @@ private const val TARGET_VARIABLE: String = "DEPLOY_TARGET"
 private const val FROM_COMMAND_LINE: String = "from-command-line"
 private const val FROM_ENVIRONMENT: String = "from-environment"
 private const val SECRET_DETAIL: String = "secret detail"
+private const val DISK_FULL: String = "disk full"
 private const val WORD: String = "word"
 private const val VERBOSE: String = "--verbose"
 private const val CANCELLATION_TIMEOUT_MILLIS: Long = 50
@@ -318,12 +319,42 @@ class ExecuteTest : FunSpec({
         }
 
         test("fail writes the message and returns its exit code") {
-            val program = cli("echo") { run { fail("disk full", ExitCode(CUSTOM_EXIT)) } }
+            val program = cli("echo") { run { fail(DISK_FULL, ExitCode(CUSTOM_EXIT)) } }
 
             val execution = executed(program, emptyList())
 
             execution.exitCode shouldBe ExitCode(CUSTOM_EXIT)
-            execution.stderr shouldBe "error: disk full\n"
+            execution.stderr shouldBe "error: $DISK_FULL\n"
+        }
+
+        test("failIf writes the message and returns its exit code when its condition holds") {
+            val program = cli("echo") { run { failIf(true, DISK_FULL, ExitCode(CUSTOM_EXIT)) } }
+
+            val execution = executed(program, emptyList())
+
+            execution.exitCode shouldBe ExitCode(CUSTOM_EXIT)
+            execution.stderr shouldBe "error: $DISK_FULL\n"
+        }
+
+        test("failIf exits with FAILURE when no exit code is given") {
+            val program = cli("echo") { run { failIf(true, DISK_FULL) } }
+
+            executed(program, emptyList()).exitCode shouldBe CommandExitCodes.FAILURE
+        }
+
+        test("failIf lets the action go on when its condition does not hold") {
+            val program = cli("echo") {
+                run {
+                    failIf(false, DISK_FULL)
+                    terminal.write("done")
+                }
+            }
+
+            val execution = executed(program, emptyList())
+
+            execution.exitCode shouldBe CommandExitCodes.SUCCESS
+            execution.stdout shouldBe "done"
+            execution.stderr.shouldBeEmpty()
         }
 
         test("fail writes a long message whole") {

@@ -15,11 +15,31 @@
  */
 package com.davils.klix.core
 
+import com.davils.klix.core.fixture.RecordingTerminal
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class TerminalTest : FunSpec({
+    context("writeln") {
+        test("writes the text and a line break to the standard output") {
+            val terminal = RecordingTerminal()
+
+            terminal.writeln("hello")
+
+            terminal.stdout shouldBe "hello\n"
+            terminal.stderr shouldBe ""
+        }
+
+        test("writes an empty line without text") {
+            val terminal = RecordingTerminal()
+
+            terminal.writeln()
+
+            terminal.stdout shouldBe "\n"
+        }
+    }
+
     context("the standard terminal") {
         test("is not interactive while tests run without a terminal") {
             Terminal.standard().isInteractive shouldBe false

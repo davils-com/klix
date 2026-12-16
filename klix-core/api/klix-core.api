@@ -36,6 +36,8 @@ public final class com/davils/klix/core/MainsKt {
 public final class com/davils/klix/core/RunScope {
 	public final fun fail-AavkeFQ (Ljava/lang/String;I)Ljava/lang/Void;
 	public static synthetic fun fail-AavkeFQ$default (Lcom/davils/klix/core/RunScope;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/Void;
+	public final fun failIf-0TnOCYM (ZLjava/lang/String;I)V
+	public static synthetic fun failIf-0TnOCYM$default (Lcom/davils/klix/core/RunScope;ZLjava/lang/String;IILjava/lang/Object;)V
 	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
 }
 
@@ -44,6 +46,8 @@ public abstract interface class com/davils/klix/core/Terminal {
 	public abstract fun isInteractive ()Z
 	public abstract fun write (Ljava/lang/String;)V
 	public abstract fun writeError (Ljava/lang/String;)V
+	public fun writeln (Ljava/lang/String;)V
+	public static synthetic fun writeln$default (Lcom/davils/klix/core/Terminal;Ljava/lang/String;ILjava/lang/Object;)V
 }
 
 public final class com/davils/klix/core/Terminal$Companion {
