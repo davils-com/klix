@@ -23,8 +23,8 @@ Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 ./gradlew check
 ```
 
-It compiles with warnings as errors, runs Detekt over the main and the test sources, the tests on the JVM and on
-Wasm, coverage, the API check, the license header check, the changelog check,
+It compiles with warnings as errors, runs Detekt over the main and the test sources, the tests on the JVM, on
+Wasm and on the native target of your host, coverage, the API check, the license header check, the changelog check,
 Trivy and the Kreate assurance gate. A pull request is only merged when it is green.
 
 ### Security first

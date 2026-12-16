@@ -23,7 +23,8 @@ config:
 
 comments:
   # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite>,
-  # src/jvm<Suite> and src/wasmJsTest, which the default test exclusions of Detekt do not know.
+  # src/jvm<Suite>, src/jvmAndNative<Suite> and src/wasmJsTest, which the default test exclusions of Detekt do not
+  # know.
   UndocumentedPublicClass:
     active: true
     excludes: &testSources
@@ -32,6 +33,7 @@ comments:
       - '**/integrationTest/**'
       - '**/commonUnitTest/**'
       - '**/jvmUnitTest/**'
+      - '**/jvmAndNativeUnitTest/**'
       - '**/wasmJsTest/**'
       - '**/commonIntegrationTest/**'
       - '**/jvmIntegrationTest/**'
@@ -110,7 +112,8 @@ potential-bugs:
   MissingUseCall:
     active: true
     excludes: *testSources
-  # The entry of a command line program on the JVM ends the process with the exit code of its command.
+  # The entry of a command line program on the JVM and on Kotlin/Native ends the process with the exit code of its
+  # command.
   ExitOutsideMain:
     active: true
     excludes:
@@ -150,7 +153,7 @@ style:
   MaxLineLength:
     maxLineLength: 120
     excludeCommentStatements: false
-  # The entry of a command line program on the JVM is the one place that ends the process.
+  # The entry of a command line program on the JVM and on Kotlin/Native is the one place that ends the process.
   ForbiddenMethodCall:
     active: true
     excludes:

@@ -1,5 +1,6 @@
 // Klib ABI Dump
-// Targets: [wasmJs]
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -99,3 +100,6 @@ final object com.davils.klix.core/Limits { // com.davils.klix.core/Limits|null[0
 }
 
 final fun com.davils.klix.core/cli(kotlin/String, kotlin/Function1<com.davils.klix.core.declaration/CommandBuilder, kotlin/Unit>): com.davils.klix.core/Cli // com.davils.klix.core/cli|cli(kotlin.String;kotlin.Function1<com.davils.klix.core.declaration.CommandBuilder,kotlin.Unit>){}[0]
+
+// Targets: [native]
+final fun (com.davils.klix.core/Cli).com.davils.klix.core/main(kotlin/Array<kotlin/String>): kotlin/Nothing // com.davils.klix.core/main|main@com.davils.klix.core.Cli(kotlin.Array<kotlin.String>){}[0]

@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Binding rules for every agent and every person working in this repository. klix is the command line library of
-Davils: commands, arguments and options declared in a Kotlin DSL, values from the command line and the environment,
-help, errors with suggestions, exit codes and `execute`, for Kotlin on the JVM and on WebAssembly (`wasmJs`). It is
+Binding rules for every agent and every person working in this repository. klix is the command line library of Davils:
+commands, arguments and options declared in a Kotlin DSL, values from the command line and the environment, help, errors
+with suggestions, exit codes and `execute`, for Kotlin on the JVM, on WebAssembly (`wasmJs`) and on Kotlin/Native. It is
 built on [Kore](https://github.com/davils-com/kore) and the exit codes of [knot](https://github.com/davils-com/knot),
 follows the rules of Kore and knot and is published under the Apache License 2.0, with security first. Its first
 consumer is a project initializer in the style of `npm create`, shipped later as a standalone binary.
@@ -11,7 +11,7 @@ consumer is a project initializer in the style of `npm create`, shipped later as
 
 | Module | Artifact | Purpose |
 |---|---|---|
-| `klix-core` | `com.davils:klix-core` | The DSL (`cli`, `CommandBuilder`, `ValueBuilder`, `ValueHandle`), `Cli` with `execute`, `help` and, on the JVM, `main`, `Terminal`, `RunScope`, `CommandExitCodes` and `Limits`; reading the command line, resolving values, the report of problems and the help live in its `internal` package |
+| `klix-core` | `com.davils:klix-core` | The DSL (`cli`, `CommandBuilder`, `ValueBuilder`, `ValueHandle`), `Cli` with `execute`, `help` and, on the JVM and Kotlin/Native, `main`, `Terminal`, `RunScope`, `CommandExitCodes` and `Limits`; reading the command line, resolving values, the report of problems and the help live in its `internal` package |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `klix.kotlin-library` for a library module and `klix.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
 `klix-core` builds on `kore-core`, `knot-shutdown` and `kotlinx-coroutines-core`, all three as `api`, because
@@ -28,13 +28,20 @@ does not offer yet is added to Kore, as `ChoiceConverter` was for 1.0.0.
 
 ## Targets
 
-`klix-core` is Kotlin Multiplatform with two targets, `jvm` and `wasmJs`. The Wasm tests run under Node.js.
+`klix-core` is Kotlin Multiplatform with the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and `mingwX64`, all
+declared in `klix.platform`. The Wasm tests run under Node.js. Every host compiles the klibs of all three native
+targets, but the tests of a native target run only on a host of its operating system. The Kotlin/Native toolchain is
+resolved, verified and installed by Kreate through `kreateSettings.nativeToolchainRepository`; the compiler never
+downloads anything itself.
 
-- Code lives in `src/commonMain/kotlin` unless it needs the JVM: `Cli.main` in `Mains.kt` and the standard terminal
-  live in `src/jvmMain/kotlin`.
-- A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt`
-  and `<Role>.wasmJs.kt`, such as `standardTerminal` in `Terminals.kt`. klix declares no `expect` or `actual`
-  class.
+- Code lives in `src/commonMain/kotlin` unless it needs a process: `Cli.main` in `Mains.kt` lives in
+  `src/jvmAndNativeMain/kotlin`, the source set Kreate shares between the JVM and the native targets, because Wasm has
+  no process to end.
+- A platform difference hides behind an `internal expect fun` in `<Role>.kt` with its `actual` in `<Role>.jvm.kt`,
+  `<Role>.wasmJs.kt` and `<Role>.native.kt` in `src/nativeMain/kotlin`, such as `standardTerminal` in `Terminals.kt`.
+  klix declares no `expect` or `actual` class.
+- On the native targets the standard terminal writes through the C library of `platform.posix`, which every native
+  target has, including `mingwX64`.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.
 - JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level
@@ -47,11 +54,11 @@ does not offer yet is added to Kore, as `ChoiceConverter` was for 1.0.0.
 ```
 
 Nothing is done until it is green. `check` compiles with warnings as errors, runs Detekt with type resolution, the
-Kreate rule set and `allRules` over the main and the test sources, the unit tests on the JVM and on Node.js, Kover
-verification at 97 % of lines, branches and instructions, the API and semver check, the license header check, the
-changelog check, every Trivy scan and the Kreate assurance gate, which blocks on every finding. The gate reads OSV.dev
-and deps.dev and Trivy downloads its database, so `check` needs the network. The build runs on JDK 25;
-`gradle/gradle-daemon-jvm.properties` pins the daemon to it and toolchains are never downloaded.
+Kreate rule set and `allRules` over the main and the test sources, the unit tests on the JVM, on Node.js and on the
+native target of the host, Kover verification at 97 % of lines, branches and instructions, the API and semver check, the
+license header check, the changelog check, every Trivy scan and the Kreate assurance gate, which blocks on every
+finding. The gate reads OSV.dev and deps.dev and Trivy downloads its database, so `check` needs the network. The build
+runs on JDK 25; `gradle/gradle-daemon-jvm.properties` pins the daemon to it and toolchains are never downloaded.
 
 ## Code rules
 
@@ -94,12 +101,11 @@ not analyse them.
 - **Kotlin first**, Java only where Kotlin offers no equivalent, and only in `jvmMain`. Suspending calls are the
   primary API and a declaration is a DSL of builders marked `@DavilsDsl`. Experimental Kotlin API is allowed only through a
   local `@OptIn` and never appears in a public signature.
-- **Nothing global.** No mutable singletons, no static configuration and no threads or timers of the library's own.
-  The one sanctioned exception is `Cli.main` in `src/jvmMain/kotlin/com/davils/klix/core/Mains.kt`, the one place
-  that blocks a thread with `runBlocking` and ends the process with `exitProcess`, and only when a `main` function
-  calls it. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude that file and no other. Executing a command
-  has no effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher of its
-  own.
+- **Nothing global.** No mutable singletons, no static configuration and no threads or timers of the library's own. The
+  one sanctioned exception is `Cli.main` in `src/jvmAndNativeMain/kotlin/com/davils/klix/core/Mains.kt`, the one place
+  that blocks a thread with `runBlocking` and ends the process with `exitProcess`, and only when a `main` function calls
+  it. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude that file and no other. Executing a command has no
+  effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher of its own.
 - **No logging.** klix writes to the `Terminal` it is given and nowhere else.
 - **No reflection.** Nothing beyond the `KProperty` parameter of `getValue`, and never `kotlin-reflect`, so a tool
   built with klix can later be compiled with GraalVM `native-image`.
@@ -139,8 +145,9 @@ texts of a declaration come from the author of the tool. klix is built so that a
 - Kotest `FunSpec` only, Kotest assertions only, no mocking library; fakes, such as `RecordingTerminal`, live next to
   the tests that use them in a `fixture` folder, which holds at least two files.
 - One `context` per behaviour or function; test names read as sentences.
-- Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM and on Wasm, in the package of the code they test.
-  A test that needs the JVM lives in `src/jvmUnitTest/kotlin`. `src/test` is rejected by the build.
+- Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM, on Wasm and on the native target of the host, in
+  the package of the code they test. A test of `src/jvmAndNativeMain` lives in `src/jvmAndNativeUnitTest/kotlin`, a
+  test that needs the JVM in `src/jvmUnitTest/kotlin`. `src/test` is rejected by the build.
 - Help is tested against golden texts; a change of the layout changes them in the same commit.
 - Property tests with adversarial generators for every security invariant.
 - Every change ships with its tests; a fixed weakness ships with a test that would have caught it.

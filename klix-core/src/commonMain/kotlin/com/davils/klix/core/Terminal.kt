@@ -59,9 +59,12 @@ public interface Terminal {
         /**
          * Returns the terminal of the running process: its standard output and standard error.
          *
-         * On the JVM it is interactive when the process has a console that is a terminal. On WebAssembly it writes
-         * through `process.stdout` and `process.stderr` under Node.js, through the console otherwise, and it is never
-         * interactive, so a command behaves there as on a build server.
+         * On the JVM it is interactive when the process has a console that is a terminal. On Kotlin/Native it writes
+         * the text as UTF-8 to the standard output and standard error of the C library and is interactive when the
+         * standard input and the standard output are both terminals; a Windows console shows text beyond ASCII
+         * correctly only with the UTF-8 code page. On WebAssembly it writes through `process.stdout` and
+         * `process.stderr` under Node.js, through the console otherwise, and it is never interactive, so a command
+         * behaves there as on a build server.
          *
          * @return the terminal of the running process.
          * @since 1.0.0

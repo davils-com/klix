@@ -1,17 +1,20 @@
 # klix
 
-klix is the command line library of Davils: a Kotlin DSL for powerful, robust command line tools on the JVM and on
-WebAssembly (`wasmJs`). A program declares its commands, arguments and options once; klix reads them from the
-command line and the environment, converts them with the converters of [Kore](https://github.com/davils-com/kore),
-writes the help, reports every problem with a suggestion and ends with a defined exit code. Its exit codes are those
-of [knot](https://github.com/davils-com/knot). It is published under the [Apache License 2.0](LICENSE).
+klix is the command line library of Davils: a Kotlin DSL for powerful, robust command line tools on the JVM, on
+WebAssembly (`wasmJs`) and on Kotlin/Native. A program declares its commands, arguments and options once; klix reads
+them from the command line and the environment, converts them with the converters of
+[Kore](https://github.com/davils-com/kore), writes the help, reports every problem with a suggestion and ends with a
+defined exit code. Its exit codes are those of [knot](https://github.com/davils-com/knot). It is published under the
+[Apache License 2.0](LICENSE).
 
 | Module | Artifact | What it holds |
 |---|---|---|
 | `klix-core` | `com.davils:klix-core` | Commands, arguments and options declared in a DSL, values from the command line and the environment, help, errors with suggestions, exit codes and `execute` |
 
-`klix-core` is a Kotlin Multiplatform library for `jvm` and `wasmJs`, written for Kotlin 2.4 or newer. On the JVM it
-requires JDK 25 and is the named Java module `com.davils.klix.core`. On Wasm it is tested under Node.js.
+`klix-core` is a Kotlin Multiplatform library for the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and
+`mingwX64`, written for Kotlin 2.4 or newer. On the JVM it requires JDK 25 and is the named Java module
+`com.davils.klix.core`. On Wasm it is tested under Node.js. The native targets cover Linux on x86_64, macOS on Apple
+silicon and Windows on x86_64.
 
 ## Installation
 
@@ -91,9 +94,9 @@ A value is taken from the command line first, then from the environment variable
 options: everything after it is an argument. An option takes the next argument as its value, even when it starts
 with `-`, so `--offset -5` works; a long option also takes it after `=`.
 
-`execute(argv, environment, terminal)` is the suspending entry for any host and returns the exit code; `main(argv)`
-on the JVM runs it for a `main` function and ends the process. `Terminal.standard()` writes to the standard output
-and the standard error of the process; a test passes a terminal of its own.
+`execute(argv, environment, terminal)` is the suspending entry for any host and returns the exit code; `main(argv)` on
+the JVM and on Kotlin/Native runs it for a `main` function and ends the process. `Terminal.standard()` writes to the
+standard output and the standard error of the process; a test passes a terminal of its own.
 
 ## Help and errors
 
@@ -137,8 +140,8 @@ Run "davils init --help" for usage.
 Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, styled output that
 honours `NO_COLOR`, a spinner, a terminal backend that knows raw mode on Linux, macOS and Windows, its restoration
 through knot's shutdown and a scripted terminal for tests of tools built with klix follow in later versions. Until
-then `Terminal.standard()` is never interactive on Wasm, and on the JVM it only tells whether the process has a
-terminal.
+then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on Kotlin/Native it only tells whether
+the process has a terminal.
 
 ## Security
 
@@ -156,9 +159,9 @@ describes the scope, the known limitations and how to report a vulnerability.
 ```
 
 It needs JDK 25 and network access: besides compilation with warnings as errors, Detekt over main and test sources, the
-tests on the JVM and under Node.js and coverage, it runs Trivy and the Kreate assurance gate.
-[AGENTS.md](AGENTS.md) holds the rules every change follows and [CONTRIBUTING.md](CONTRIBUTING.md) how a change gets
-in.
+tests on the JVM, under Node.js and on the native target of the host and coverage, it runs Trivy and the Kreate
+assurance gate. [AGENTS.md](AGENTS.md) holds the rules every change follows and [CONTRIBUTING.md](CONTRIBUTING.md) how a
+change gets in.
 
 ## License
 

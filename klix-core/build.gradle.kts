@@ -21,7 +21,7 @@ kreate {
     project {
         description = "The command line library of Davils: commands, arguments and options declared in a Kotlin DSL, " +
             "values from the command line and the environment, help, errors with suggestions and exit codes, for " +
-            "the JVM and WebAssembly."
+            "the JVM, WebAssembly and Kotlin/Native."
     }
 }
 

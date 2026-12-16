@@ -19,7 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.system.exitProcess
 
 /**
- * Executes this program with the arguments of a JVM `main` function and ends the process with its exit code.
+ * Executes this program with the arguments of a `main` function and ends the process with its exit code.
  *
  * It reads the environment of the process and writes to [Terminal.standard], blocking the calling thread until the
  * command ends:
@@ -28,7 +28,10 @@ import kotlin.system.exitProcess
  * fun main(argv: Array<String>) = cli("davils") { … }.main(argv)
  * ```
  *
- * @param argv the arguments of the command line, as the JVM passes them to `main`.
+ * It exists on the JVM and on Kotlin/Native; on Wasm, [Cli.execute] returns the exit code and ending the process is up
+ * to the host.
+ *
+ * @param argv the arguments of the command line, as the JVM or Kotlin/Native passes them to `main`.
  * @return never, the process ends.
  * @since 1.0.0
  */
