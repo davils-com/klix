@@ -30,6 +30,8 @@ internal expect fun writeStandardOutput(text: String)
 
 internal expect fun writeStandardError(text: String)
 
+internal expect fun enableStyles(): Boolean
+
 internal fun writeBytes(stream: CPointer<FILE>?, text: String) {
     val bytes = text.encodeToByteArray()
     if (bytes.isNotEmpty()) {

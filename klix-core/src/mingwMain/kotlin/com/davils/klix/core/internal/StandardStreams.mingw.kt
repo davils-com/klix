@@ -23,17 +23,20 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.cinterop.wcstr
 import platform.posix.FILE
 import platform.posix.fflush
 import platform.posix.stderr
 import platform.posix.stdout
 import platform.windows.DWORDVar
+import platform.windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING
 import platform.windows.GetConsoleMode
 import platform.windows.GetStdHandle
 import platform.windows.HANDLE
 import platform.windows.STD_ERROR_HANDLE
 import platform.windows.STD_OUTPUT_HANDLE
+import platform.windows.SetConsoleMode
 import platform.windows.WriteConsoleW
 
 internal actual fun writeStandardOutput(text: String) {
@@ -42,6 +45,17 @@ internal actual fun writeStandardOutput(text: String) {
 
 internal actual fun writeStandardError(text: String) {
     writeStandard(handle = GetStdHandle(STD_ERROR_HANDLE), stream = stderr, text = text)
+}
+
+internal actual fun enableStyles(): Boolean =
+    enableVirtualTerminal(handle = GetStdHandle(STD_OUTPUT_HANDLE)) &&
+        enableVirtualTerminal(handle = GetStdHandle(STD_ERROR_HANDLE))
+
+internal fun enableVirtualTerminal(handle: HANDLE?): Boolean = memScoped {
+    val mode = alloc<DWORDVar>()
+    if (GetConsoleMode(handle, mode.ptr) == 0) return@memScoped false
+    val enabled = mode.value or ENABLE_VIRTUAL_TERMINAL_PROCESSING.convert()
+    SetConsoleMode(handle, enabled) != 0
 }
 
 internal fun writeConsole(handle: HANDLE?, text: String): Boolean {

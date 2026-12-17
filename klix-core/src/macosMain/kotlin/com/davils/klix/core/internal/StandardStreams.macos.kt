@@ -18,6 +18,9 @@
 package com.davils.klix.core.internal
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.posix.STDERR_FILENO
+import platform.posix.STDOUT_FILENO
+import platform.posix.isatty
 import platform.posix.stderr
 import platform.posix.stdout
 
@@ -28,3 +31,5 @@ internal actual fun writeStandardOutput(text: String) {
 internal actual fun writeStandardError(text: String) {
     writeBytes(stream = stderr, text = text)
 }
+
+internal actual fun enableStyles(): Boolean = isatty(STDOUT_FILENO) != 0 && isatty(STDERR_FILENO) != 0

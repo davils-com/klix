@@ -45,6 +45,10 @@ class TerminalTest : FunSpec({
             Terminal.standard().isInteractive shouldBe false
         }
 
+        test("shows no styles while tests run without a terminal") {
+            Terminal.standard().hasStyles shouldBe false
+        }
+
         test("writes to the standard output and the standard error") {
             val terminal = Terminal.standard()
 

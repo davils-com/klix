@@ -35,20 +35,29 @@ import platform.windows.CloseHandle
 import platform.windows.CreateConsoleScreenBuffer
 import platform.windows.CreatePipe
 import platform.windows.DWORDVar
+import platform.windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING
+import platform.windows.FOREGROUND_BLUE
+import platform.windows.FOREGROUND_GREEN
+import platform.windows.FOREGROUND_RED
 import platform.windows.FreeConsole
 import platform.windows.GENERIC_READ
 import platform.windows.GENERIC_WRITE
+import platform.windows.GetConsoleMode
 import platform.windows.GetStdHandle
 import platform.windows.HANDLE
 import platform.windows.HANDLEVar
+import platform.windows.ReadConsoleOutputAttribute
 import platform.windows.ReadConsoleOutputCharacterW
 import platform.windows.STD_ERROR_HANDLE
 import platform.windows.STD_INPUT_HANDLE
 import platform.windows.STD_OUTPUT_HANDLE
 import platform.windows.SetStdHandle
 import platform.windows.WCHARVar
+import platform.windows.WORDVar
 
 private const val TEXT_BEYOND_ASCII: String = "Grüße, Ωμέγα ✓"
+private const val MARK: String = "X"
+private const val RED_MARK: String = "\u001B[31m$MARK"
 
 class StandardStreamsTest : FunSpec({
     context("writeConsole") {
@@ -68,7 +77,47 @@ class StandardStreamsTest : FunSpec({
             isWritten shouldBe false
         }
     }
+
+    context("enableVirtualTerminal") {
+        test("switches on virtual terminal processing on a console") {
+            val shown = withConsoleScreenBuffer { buffer ->
+                enableVirtualTerminal(handle = buffer) shouldBe true
+                hasVirtualTerminal(handle = buffer) shouldBe true
+                writeConsole(handle = buffer, text = RED_MARK) shouldBe true
+                readConsole(handle = buffer, length = MARK.length) to readColour(handle = buffer)
+            }
+
+            shown shouldBe (MARK to FOREGROUND_RED)
+        }
+
+        test("leaves a pipe alone") {
+            withPipe { pipe -> enableVirtualTerminal(handle = pipe) } shouldBe false
+        }
+    }
 })
+
+private fun hasVirtualTerminal(handle: HANDLE?): Boolean = memScoped {
+    val mode = alloc<DWORDVar>()
+    GetConsoleMode(handle, mode.ptr)
+    mode.value.toInt() and ENABLE_VIRTUAL_TERMINAL_PROCESSING == ENABLE_VIRTUAL_TERMINAL_PROCESSING
+}
+
+private fun readColour(handle: HANDLE?): Int = memScoped {
+    val attribute = alloc<WORDVar>()
+    val read = alloc<DWORDVar>()
+    val origin = cValue<COORD> {
+        X = 0
+        Y = 0
+    }
+    ReadConsoleOutputAttribute(
+        hConsoleOutput = handle,
+        lpAttribute = attribute.ptr,
+        nLength = 1u,
+        dwReadCoord = origin,
+        lpNumberOfAttrsRead = read.ptr,
+    )
+    attribute.value.toInt() and (FOREGROUND_RED or FOREGROUND_GREEN or FOREGROUND_BLUE)
+}
 
 private fun <T> withConsoleScreenBuffer(block: (HANDLE?) -> T): T {
     val standardHandles = listOf(STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE)

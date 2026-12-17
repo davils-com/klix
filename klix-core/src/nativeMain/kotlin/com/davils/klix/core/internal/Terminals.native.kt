@@ -18,6 +18,7 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Terminal
+import com.davils.kore.core.processEnvironment
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.posix.fileno
 import platform.posix.isatty
@@ -26,6 +27,8 @@ import platform.posix.stdout
 
 internal actual fun standardTerminal(): Terminal = object : Terminal {
     override val isInteractive: Boolean = isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0
+
+    override val hasStyles: Boolean = stylesAllowed(processEnvironment()) && enableStyles()
 
     override fun write(text: String) {
         writeStandardOutput(text)

@@ -88,6 +88,11 @@ public interface Terminal {
          * and `process.stderr` under Node.js, through the console otherwise, and it is never interactive, so a
          * command behaves there as on a build server.
          *
+         * It has styles when `NO_COLOR` is unset or empty, `TERM` is not `dumb` and the output reaches a terminal: on
+         * the JVM when the process has a terminal, except on Windows, where it has none yet; on Linux and macOS when
+         * the standard output and the standard error are terminals; on Windows when virtual terminal processing could
+         * be switched on for both consoles, a mode that stays on after the process ends. On WebAssembly it has none.
+         *
          * @return the terminal of the running process.
          * @since 1.0.0
          */
