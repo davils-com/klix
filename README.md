@@ -66,7 +66,7 @@ val davils = cli("davils") {
 
         run {
             failIf(token == null, "set DAVILS_TOKEN to create a project")
-            terminal.writeln("Creating $name from $template with ${features.size} features")
+            success("Created $name from $template with ${features.size} features")
         }
     }
 }
@@ -135,13 +135,20 @@ Run "davils init --help" for usage.
 | 70 | `CommandExitCodes.SOFTWARE` | The action failed with an exception it did not report |
 | 130 | `CommandExitCodes.CANCELLED` | The user cancelled the command |
 
-## Not in 1.0.0 yet
+## Styled output
 
-Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, styled output that
-honours `NO_COLOR`, a spinner, a terminal backend that knows raw mode on Linux, macOS and Windows, its restoration
-through knot's shutdown and a scripted terminal for tests of tools built with klix follow in later versions. Until
-then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on Kotlin/Native it only tells whether
-the process has a terminal.
+Inside `run { }`, `success` writes a line to the standard output and `warning` one to the standard error, and
+`styled(text, Style.BOLD, Style.GREEN)` returns text in styles for `terminal.write`. klix paints its own `error:` and
+`warning:` labels the same way. Styles are written only when `Terminal.hasStyles` holds: for the standard terminal
+when the standard output and the standard error are terminals, `NO_COLOR` is unset or empty and `TERM` is not `dumb`.
+Every text is escaped first, so `success`, `warning` and `fail` take plain text, never the result of `styled`.
+
+## Not in 1.1.0 yet
+
+Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a spinner, a terminal
+backend that knows raw mode on Linux, macOS and Windows, its restoration through knot's shutdown and a scripted terminal
+for tests of tools built with klix follow in later versions. Until then `Terminal.standard()` is never interactive on
+Wasm, and on the JVM and on Kotlin/Native it only tells whether the process has a terminal.
 
 ## Security
 

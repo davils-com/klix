@@ -19,6 +19,7 @@ package com.davils.klix.core.internal
 
 import com.davils.klix.core.CommandExitCodes
 import com.davils.klix.core.RunScope
+import com.davils.klix.core.Style
 import com.davils.klix.core.Terminal
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.annotation.DavilsInternal
@@ -33,6 +34,11 @@ internal class Execution(
     private val terminal: Terminal,
     private val environment: Map<String, String>,
 ) {
+    private val errorLabel: String =
+        painted(text = "error:", styles = listOf(Style.RED), isEnabled = terminal.hasStyles)
+    private val warningLabel: String =
+        painted(text = "warning:", styles = listOf(Style.YELLOW), isEnabled = terminal.hasStyles)
+
     suspend fun run(argv: List<String>): ExitCode {
         val line = CommandLineReader(root).read(argv)
         return when (line.request) {
@@ -56,7 +62,8 @@ internal class Execution(
                 environment = environment,
             )
         }
-        resolved.flatMap { value -> value.warnings }.forEach { warning -> terminal.writeError("warning: $warning\n") }
+        val warnings = resolved.flatMap { value -> value.warnings }
+        warnings.forEach { warning -> terminal.writeError("$warningLabel $warning\n") }
         val problems = line.problems + resolved.flatMap { value -> value.problems }
         if (problems.isNotEmpty()) return reported(line.command, problems)
         resolved.forEach { value -> value.bind() }
@@ -64,7 +71,7 @@ internal class Execution(
     }
 
     private fun reported(command: CommandSpec, problems: List<String>): ExitCode {
-        val listed = problems.joinToString(separator = "") { problem -> "error: $problem\n" }
+        val listed = problems.joinToString(separator = "") { problem -> "$errorLabel $problem\n" }
         terminal.writeError("$listed\nRun ${commandLabel(command.path + HELP_LONG)} for usage.\n")
         return CommandExitCodes.USAGE
     }
@@ -85,13 +92,14 @@ internal class Execution(
 
     private fun failed(command: CommandSpec, failure: Throwable): ExitCode {
         val expected = failure as? CommandFailure ?: return unexpected(command, failure)
-        terminal.writeError("error: ${SafeText.text(expected.reason, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)}\n")
+        val reason = SafeText.text(expected.reason, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
+        terminal.writeError("$errorLabel $reason\n")
         return expected.exitCode
     }
 
     private fun unexpected(command: CommandSpec, failure: Throwable): ExitCode {
         val type = failure::class.simpleName ?: UNKNOWN_TYPE
-        terminal.writeError("error: ${commandLabel(command.path)} failed unexpectedly ($type)\n")
+        terminal.writeError("$errorLabel ${commandLabel(command.path)} failed unexpectedly ($type)\n")
         return CommandExitCodes.SOFTWARE
     }
 }

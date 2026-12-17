@@ -17,7 +17,11 @@ package com.davils.klix.core.fixture
 
 import com.davils.klix.core.Terminal
 
-internal class RecordingTerminal(override val isInteractive: Boolean = false) : Terminal {
+internal class RecordingTerminal(
+    override val isInteractive: Boolean = false,
+    override val hasStyles: Boolean = false,
+    private val onWriteError: (String) -> Unit = {},
+) : Terminal {
     private val output: StringBuilder = StringBuilder()
     private val errors: StringBuilder = StringBuilder()
 
@@ -30,5 +34,6 @@ internal class RecordingTerminal(override val isInteractive: Boolean = false) : 
 
     override fun writeError(text: String) {
         errors.append(text)
+        onWriteError(text)
     }
 }

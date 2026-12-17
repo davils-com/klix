@@ -39,10 +39,27 @@ public final class com/davils/klix/core/RunScope {
 	public final fun failIf-0TnOCYM (ZLjava/lang/String;I)V
 	public static synthetic fun failIf-0TnOCYM$default (Lcom/davils/klix/core/RunScope;ZLjava/lang/String;IILjava/lang/Object;)V
 	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
+	public final fun styled (Ljava/lang/String;[Lcom/davils/klix/core/Style;)Ljava/lang/String;
+	public final fun success (Ljava/lang/String;)V
+	public final fun warning (Ljava/lang/String;)V
+}
+
+public final class com/davils/klix/core/Style : java/lang/Enum {
+	public static final field BLUE Lcom/davils/klix/core/Style;
+	public static final field BOLD Lcom/davils/klix/core/Style;
+	public static final field CYAN Lcom/davils/klix/core/Style;
+	public static final field DIM Lcom/davils/klix/core/Style;
+	public static final field GREEN Lcom/davils/klix/core/Style;
+	public static final field RED Lcom/davils/klix/core/Style;
+	public static final field YELLOW Lcom/davils/klix/core/Style;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Style;
+	public static fun values ()[Lcom/davils/klix/core/Style;
 }
 
 public abstract interface class com/davils/klix/core/Terminal {
 	public static final field Companion Lcom/davils/klix/core/Terminal$Companion;
+	public fun getHasStyles ()Z
 	public abstract fun isInteractive ()Z
 	public abstract fun write (Ljava/lang/String;)V
 	public abstract fun writeError (Ljava/lang/String;)V

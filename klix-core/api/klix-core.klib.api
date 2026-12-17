@@ -7,9 +7,27 @@
 // - Show declarations: true
 
 // Library unique name: <com.davils:klix-core>
+final enum class com.davils.klix.core/Style : kotlin/Enum<com.davils.klix.core/Style> { // com.davils.klix.core/Style|null[0]
+    enum entry BLUE // com.davils.klix.core/Style.BLUE|null[0]
+    enum entry BOLD // com.davils.klix.core/Style.BOLD|null[0]
+    enum entry CYAN // com.davils.klix.core/Style.CYAN|null[0]
+    enum entry DIM // com.davils.klix.core/Style.DIM|null[0]
+    enum entry GREEN // com.davils.klix.core/Style.GREEN|null[0]
+    enum entry RED // com.davils.klix.core/Style.RED|null[0]
+    enum entry YELLOW // com.davils.klix.core/Style.YELLOW|null[0]
+
+    final val entries // com.davils.klix.core/Style.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.davils.klix.core/Style> // com.davils.klix.core/Style.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.davils.klix.core/Style // com.davils.klix.core/Style.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.davils.klix.core/Style> // com.davils.klix.core/Style.values|values#static(){}[0]
+}
+
 abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Terminal|null[0]
     abstract val isInteractive // com.davils.klix.core/Terminal.isInteractive|{}isInteractive[0]
         abstract fun <get-isInteractive>(): kotlin/Boolean // com.davils.klix.core/Terminal.isInteractive.<get-isInteractive>|<get-isInteractive>(){}[0]
+    open val hasStyles // com.davils.klix.core/Terminal.hasStyles|{}hasStyles[0]
+        open fun <get-hasStyles>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasStyles.<get-hasStyles>|<get-hasStyles>(){}[0]
 
     abstract fun write(kotlin/String) // com.davils.klix.core/Terminal.write|write(kotlin.String){}[0]
     abstract fun writeError(kotlin/String) // com.davils.klix.core/Terminal.writeError|writeError(kotlin.String){}[0]
@@ -73,6 +91,9 @@ final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|nul
 
     final fun fail(kotlin/String, com.davils.knot.shutdown.exit/ExitCode = ...): kotlin/Nothing // com.davils.klix.core/RunScope.fail|fail(kotlin.String;com.davils.knot.shutdown.exit.ExitCode){}[0]
     final fun failIf(kotlin/Boolean, kotlin/String, com.davils.knot.shutdown.exit/ExitCode = ...) // com.davils.klix.core/RunScope.failIf|failIf(kotlin.Boolean;kotlin.String;com.davils.knot.shutdown.exit.ExitCode){}[0]
+    final fun styled(kotlin/String, kotlin/Array<out com.davils.klix.core/Style>...): kotlin/String // com.davils.klix.core/RunScope.styled|styled(kotlin.String;kotlin.Array<out|com.davils.klix.core.Style>...){}[0]
+    final fun success(kotlin/String) // com.davils.klix.core/RunScope.success|success(kotlin.String){}[0]
+    final fun warning(kotlin/String) // com.davils.klix.core/RunScope.warning|warning(kotlin.String){}[0]
 }
 
 final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]

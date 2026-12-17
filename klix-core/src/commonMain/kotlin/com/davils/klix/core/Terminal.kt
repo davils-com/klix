@@ -35,6 +35,16 @@ public interface Terminal {
     public val isInteractive: Boolean
 
     /**
+     * Whether this terminal shows ANSI styles, such as colours, and lets klix hide and show its cursor.
+     *
+     * klix writes a style or a cursor sequence only when it holds. It is `false` unless an implementation overrides
+     * it, which a terminal that does not show ANSI styles never does.
+     *
+     * @since 1.1.0
+     */
+    public val hasStyles: Boolean get() = false
+
+    /**
      * Writes [text] to the standard output, as given.
      *
      * @param text the text, with its own line breaks.

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.1.0 - 2026-12-17
+
+### Added
+
+- **Styled output.** `Style` and `RunScope.styled` write text in colours and emphasis, `RunScope.success` and
+  `RunScope.warning` write a line of success or a warning, and the `error:` and `warning:` labels of klix are painted
+  as well. A terminal declares through `Terminal.hasStyles` whether it shows styles; the default is `false`, so
+  a terminal of a 1.0.0 tool stays plain. Styles are never written when `NO_COLOR` is set to a value other than the
+  empty text or `TERM` is `dumb`.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added
