@@ -94,6 +94,7 @@ final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|nul
     final fun styled(kotlin/String, kotlin/Array<out com.davils.klix.core/Style>...): kotlin/String // com.davils.klix.core/RunScope.styled|styled(kotlin.String;kotlin.Array<out|com.davils.klix.core.Style>...){}[0]
     final fun success(kotlin/String) // com.davils.klix.core/RunScope.success|success(kotlin.String){}[0]
     final fun warning(kotlin/String) // com.davils.klix.core/RunScope.warning|warning(kotlin.String){}[0]
+    final suspend fun <#A1: kotlin/Any?> spinner(kotlin/String, kotlin.coroutines/SuspendFunction0<#A1>): #A1 // com.davils.klix.core/RunScope.spinner|spinner(kotlin.String;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
 }
 
 final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]

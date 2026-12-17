@@ -143,12 +143,15 @@ Inside `run { }`, `success` writes a line to the standard output and `warning` o
 when the standard output and the standard error are terminals, `NO_COLOR` is unset or empty and `TERM` is not `dumb`.
 Every text is escaped first, so `success`, `warning` and `fail` take plain text, never the result of `styled`.
 
+`spinner("Generating files") { … }` turns a spinner on the standard error while its block suspends and returns what
+the block returns. Without a terminal it writes its label once as a line, so a build log still names the work.
+
 ## Not in 1.1.0 yet
 
-Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a spinner, a terminal
-backend that knows raw mode on Linux, macOS and Windows, its restoration through knot's shutdown and a scripted terminal
-for tests of tools built with klix follow in later versions. Until then `Terminal.standard()` is never interactive on
-Wasm, and on the JVM and on Kotlin/Native it only tells whether the process has a terminal.
+Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a terminal backend that
+knows raw mode on Linux, macOS and Windows, its restoration through knot's shutdown and a scripted terminal for tests of
+tools built with klix follow in later versions. Until then `Terminal.standard()` is never interactive on Wasm, and on
+the JVM and on Kotlin/Native it only tells whether the process has a terminal.
 
 ## Security
 

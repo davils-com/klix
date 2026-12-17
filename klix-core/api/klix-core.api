@@ -39,6 +39,7 @@ public final class com/davils/klix/core/RunScope {
 	public final fun failIf-0TnOCYM (ZLjava/lang/String;I)V
 	public static synthetic fun failIf-0TnOCYM$default (Lcom/davils/klix/core/RunScope;ZLjava/lang/String;IILjava/lang/Object;)V
 	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
+	public final fun spinner (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun styled (Ljava/lang/String;[Lcom/davils/klix/core/Style;)Ljava/lang/String;
 	public final fun success (Ljava/lang/String;)V
 	public final fun warning (Ljava/lang/String;)V

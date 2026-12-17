@@ -16,7 +16,9 @@
 package com.davils.klix.core
 
 import com.davils.klix.core.internal.CommandFailure
+import com.davils.klix.core.internal.SPINNER_INTERVAL
 import com.davils.klix.core.internal.painted
+import com.davils.klix.core.internal.spinning
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.annotation.DavilsInternal
@@ -114,4 +116,24 @@ public class RunScope internal constructor(
     public fun warning(message: String) {
         terminal.writeError("${styled("warning:", Style.YELLOW)} ${styled(message)}\n")
     }
+
+    /**
+     * Runs [block] while a spinner turns before [label] on the standard error, and returns what [block] returns.
+     *
+     * The spinner turns only when [terminal] is interactive and has styles; it hides the cursor while it turns, and
+     * clears its line and shows the cursor again when [block] returns, throws or is cancelled. On every other terminal
+     * the label is written once as a line, so a build log still names the work. It turns in a coroutine of the caller
+     * and only while [block] suspends: work that blocks a thread belongs in `withContext(Dispatchers.IO)`. The label is
+     * escaped and shortened as for [styled], to kore's `Limits.MAX_DISPLAY_LENGTH` of 256 characters.
+     *
+     * What [block] throws is thrown on, so [fail] inside it ends the command as anywhere else.
+     *
+     * @param T the type of the result of [block].
+     * @param label what the work does, such as `Generating files`.
+     * @param block the work.
+     * @return the result of [block].
+     * @since 1.1.0
+     */
+    public suspend fun <T> spinner(label: String, block: suspend () -> T): T =
+        spinning(terminal = terminal, label = label, interval = SPINNER_INTERVAL, block = block)
 }
