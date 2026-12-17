@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A spinner.** `RunScope.spinner(label) { }` turns a spinner on the standard error while its block suspends, hides
   the cursor meanwhile and clears its line and shows the cursor again however the block ends. Without a terminal it
   writes its label once.
+- **The terminal restored on an interrupt.** `Cli.main` installs a shutdown of knot for the duration of the command;
+  when Ctrl+C or a termination signal ends the process, it resets the style and shows the cursor first.
 
 ## 1.0.0 - 2026-12-16
 

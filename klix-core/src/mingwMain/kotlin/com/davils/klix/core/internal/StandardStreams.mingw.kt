@@ -47,15 +47,15 @@ internal actual fun writeStandardError(text: String) {
     writeStandard(handle = GetStdHandle(STD_ERROR_HANDLE), stream = stderr, text = text)
 }
 
-internal actual fun enableStyles(): Boolean =
-    enableVirtualTerminal(handle = GetStdHandle(STD_OUTPUT_HANDLE)) &&
-        enableVirtualTerminal(handle = GetStdHandle(STD_ERROR_HANDLE))
+internal actual fun enableStyles(): Boolean {
+    val isOutputStyled = enableVirtualTerminal(handle = GetStdHandle(STD_OUTPUT_HANDLE))
+    return isOutputStyled && enableVirtualTerminal(handle = GetStdHandle(STD_ERROR_HANDLE))
+}
 
 internal fun enableVirtualTerminal(handle: HANDLE?): Boolean = memScoped {
     val mode = alloc<DWORDVar>()
-    if (GetConsoleMode(handle, mode.ptr) == 0) return@memScoped false
-    val enabled = mode.value or ENABLE_VIRTUAL_TERMINAL_PROCESSING.convert()
-    SetConsoleMode(handle, enabled) != 0
+    val isConsole = GetConsoleMode(handle, mode.ptr) != 0
+    isConsole && SetConsoleMode(handle, mode.value or ENABLE_VIRTUAL_TERMINAL_PROCESSING.convert()) != 0
 }
 
 internal fun writeConsole(handle: HANDLE?, text: String): Boolean {

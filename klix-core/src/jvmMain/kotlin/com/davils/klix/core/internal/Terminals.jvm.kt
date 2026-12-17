@@ -21,7 +21,11 @@ import com.davils.kore.core.processEnvironment
 internal actual fun standardTerminal(): Terminal = object : Terminal {
     override val isInteractive: Boolean = System.console()?.isTerminal() == true
 
-    override val hasStyles: Boolean = isInteractive && !isWindows() && stylesAllowed(processEnvironment())
+    override val hasStyles: Boolean = hasStyles(
+        isInteractive = isInteractive,
+        osName = System.getProperty("os.name"),
+        environment = processEnvironment(),
+    )
 
     override fun write(text: String) {
         System.out.print(text)
@@ -34,7 +38,7 @@ internal actual fun standardTerminal(): Terminal = object : Terminal {
     }
 }
 
-private fun isWindows(): Boolean {
-    val name = System.getProperty("os.name").orEmpty()
-    return name.startsWith("Windows")
+internal fun hasStyles(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean {
+    val isWindows = osName.orEmpty().startsWith("Windows")
+    return isInteractive && !isWindows && stylesAllowed(environment)
 }

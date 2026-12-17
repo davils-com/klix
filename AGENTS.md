@@ -114,7 +114,9 @@ not analyse them.
   that blocks a thread with `runBlocking` and ends the process, and only when a `main` function calls it. It ends the
   process through `endProcess`, whose `actual` in `Mains.jvm.kt` and `Mains.native.kt` calls `exitProcess`, because the
   Kotlin standard library offers `exitProcess` to the JVM and to Kotlin/Native separately and not to the source set they
-  share. Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude these three files and no other. Executing a
+  share. For the duration of the command it installs a knot `Shutdown` on the process, whose task `klix-terminal`
+  resets the style and shows the cursor when an interrupt ends the process, and uninstalls it before the process ends.
+  Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude these three files and no other. Executing a
   command has no effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher
   of its own.
 - **No logging.** klix writes to the `Terminal` it is given and nowhere else.

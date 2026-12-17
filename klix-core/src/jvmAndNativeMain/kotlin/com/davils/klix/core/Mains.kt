@@ -15,6 +15,12 @@
  */
 package com.davils.klix.core
 
+import com.davils.klix.core.internal.restoring
+import com.davils.knot.shutdown.process.install
+import com.davils.knot.shutdown.shutdown
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -30,6 +36,11 @@ import kotlinx.coroutines.runBlocking
  * It exists on the JVM and on Kotlin/Native; on Wasm, [Cli.execute] returns the exit code and ending the process is up
  * to the host.
  *
+ * For the duration of the command it installs a shutdown of knot on the process, named after the program. When an
+ * interrupt such as Ctrl+C or a termination signal ends the process meanwhile, that shutdown resets the style of the
+ * terminal and shows its cursor before the process ends, so a spinner leaves no hidden cursor behind. When the command
+ * ends on its own, the shutdown is uninstalled first and writes nothing.
+ *
  * @param argv the arguments of the command line, as the JVM or Kotlin/Native passes them to `main`.
  * @return never, the process ends.
  * @since 1.0.0
@@ -38,7 +49,16 @@ public fun Cli.main(argv: Array<String>): Nothing =
     runMain(argv = argv, terminal = Terminal.standard()) { code -> endProcess(code) }
 
 internal fun Cli.runMain(argv: Array<String>, terminal: Terminal, exit: (Int) -> Nothing): Nothing {
-    val exitCode = runBlocking { execute(argv = argv.toList(), terminal = terminal) }
+    val scope = CoroutineScope(SupervisorJob())
+    val restoration = shutdown(scope) { name = this@runMain.name }
+    val installation = restoration.install()
+    restoration.restoring(terminal)
+    val exitCode = try {
+        runBlocking { execute(argv = argv.toList(), terminal = terminal) }
+    } finally {
+        installation.uninstall()
+        scope.cancel()
+    }
     exit(exitCode.value)
 }
 

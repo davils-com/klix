@@ -149,9 +149,10 @@ the block returns. Without a terminal it writes its label once as a line, so a b
 ## Not in 1.1.0 yet
 
 Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a terminal backend that
-knows raw mode on Linux, macOS and Windows, its restoration through knot's shutdown and a scripted terminal for tests of
-tools built with klix follow in later versions. Until then `Terminal.standard()` is never interactive on Wasm, and on
-the JVM and on Kotlin/Native it only tells whether the process has a terminal.
+knows raw mode and the size of the terminal on Linux, macOS and Windows and a scripted terminal for tests of tools built
+with klix follow in later versions. Until then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on
+Kotlin/Native it only tells whether the process has a terminal. `Cli.main` restores the style and the cursor of the
+terminal when Ctrl+C ends the process.
 
 ## Security
 

@@ -62,8 +62,9 @@ The following are **not** vulnerabilities in klix:
   Wasm it is never interactive. It shows styles only on a terminal and never when `NO_COLOR` is set; on the JVM on
   Windows it shows none yet. Every text in a style is escaped first, so the input cannot write escape sequences of
   its own. Raw mode and prompts are not part of 1.1.0.
-- `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`; it does not run a coordinated shutdown
-  of knot yet.
+- `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`. While the command runs it installs a
+  shutdown of knot that restores the terminal when an interrupt ends the process; a tool that calls `Cli.execute`
+  itself handles its signals and the restoration of the terminal on its own.
 - `@DavilsInternal` is a compile-time opt-in, not an access boundary. Kotlin `internal` is public in JVM bytecode:
   Java code and reflection reach internal declarations through their mangled names. On the module path the
   `module-info` exports only packages with public API; on the class path every class is reachable.

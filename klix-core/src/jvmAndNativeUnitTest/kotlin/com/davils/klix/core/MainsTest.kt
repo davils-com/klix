@@ -45,5 +45,18 @@ class MainsTest : FunSpec({
 
             exited.code shouldBe CommandExitCodes.USAGE.value
         }
+
+        test("writes no restoration when the command ends") {
+            val terminal = RecordingTerminal(hasStyles = true)
+            val program = cli("tool") { run { terminal.write("ok\n") } }
+
+            val exited = shouldThrow<Exited> {
+                program.runMain(emptyArray(), terminal) { code -> throw Exited(code) }
+            }
+
+            exited.code shouldBe 0
+            terminal.stdout shouldBe "ok\n"
+            terminal.stderr shouldBe ""
+        }
     }
 })

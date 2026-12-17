@@ -55,6 +55,14 @@ class SpinnerTest : FunSpec({
             terminal.stdout shouldBe ""
         }
 
+        test("names the work once on an interactive terminal without styles") {
+            val terminal = RecordingTerminal(isInteractive = true)
+
+            spinning(terminal = terminal, label = LABEL, interval = 1.hours) { ANSWER }
+
+            terminal.stderr shouldBe "Generating\n"
+        }
+
         test("draws a frame and clears it") {
             val terminal = styledTerminal()
 
