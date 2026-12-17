@@ -17,11 +17,15 @@ package com.davils.klix.core
 
 import com.davils.klix.core.fixture.Exited
 import com.davils.klix.core.fixture.INIT
+import com.davils.klix.core.fixture.RecordingRuntime
 import com.davils.klix.core.fixture.RecordingTerminal
 import com.davils.klix.core.fixture.initializer
+import com.davils.klix.core.fixture.interruptedProgram
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+
+private const val LONG_NAME_LENGTH: Int = 200
 
 class MainsTest : FunSpec({
     context("runMain") {
@@ -57,6 +61,42 @@ class MainsTest : FunSpec({
             exited.code shouldBe 0
             terminal.stdout shouldBe "ok\n"
             terminal.stderr shouldBe ""
+        }
+
+        test("runs a program whose name is longer than the name of a shutdown may be") {
+            val terminal = RecordingTerminal()
+            val program = cli("a".repeat(LONG_NAME_LENGTH)) { run { terminal.write("ok\n") } }
+
+            val exited = shouldThrow<Exited> {
+                program.runMain(emptyArray(), terminal) { code -> throw Exited(code) }
+            }
+
+            exited.code shouldBe 0
+            terminal.stdout shouldBe "ok\n"
+        }
+
+        test("removes its hook from the process when the command ends") {
+            val runtime = RecordingRuntime()
+            val terminal = RecordingTerminal(hasStyles = true)
+            val program = cli("tool") { run { terminal.write("ok\n") } }
+
+            shouldThrow<Exited> {
+                program.runMain(emptyArray(), terminal, runtime) { code -> throw Exited(code) }
+            }
+
+            runtime.hookCount shouldBe 0
+            terminal.stderr shouldBe ""
+        }
+
+        test("restores the terminal when an interrupt ends the process during the command") {
+            val runtime = RecordingRuntime()
+            val terminal = RecordingTerminal(hasStyles = true)
+
+            shouldThrow<Exited> {
+                interruptedProgram(runtime).runMain(emptyArray(), terminal, runtime) { code -> throw Exited(code) }
+            }
+
+            terminal.stderr shouldBe "\u001B[0m\u001B[?25h"
         }
     }
 })
