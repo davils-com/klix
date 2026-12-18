@@ -18,6 +18,8 @@ package com.davils.klix.core.internal
 internal class ResolvedValue(
     val problems: List<String>,
     val warnings: List<String>,
+    val isSkippingPrompts: Boolean = false,
+    val isAwaitingAnswer: Boolean = false,
     private val binding: () -> Unit,
 ) {
     fun bind() {

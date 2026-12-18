@@ -29,8 +29,6 @@ internal class ValueSpec<T : Any, R>(
 ) {
     val displayName: String get() = handle.name
 
-    val isSkippingPromptsNow: Boolean get() = details.isSkippingPrompts && handle.isBoundTo(true)
-
     fun bind(values: List<T>) {
         handle.bind(shaping(values))
     }

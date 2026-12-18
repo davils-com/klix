@@ -54,6 +54,7 @@ abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Termi
 final class <#A: kotlin/Any?> com.davils.klix.core.declaration/ValueBuilder { // com.davils.klix.core.declaration/ValueBuilder|null[0]
     final fun describedAs(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.describedAs|describedAs(kotlin.String){}[0]
     final fun fromEnvironment(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.fromEnvironment|fromEnvironment(kotlin.String){}[0]
+    final fun prompt(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.prompt|prompt(kotlin.String){}[0]
     final fun sensitive() // com.davils.klix.core.declaration/ValueBuilder.sensitive|sensitive(){}[0]
     final fun skipsPrompts() // com.davils.klix.core.declaration/ValueBuilder.skipsPrompts|skipsPrompts(){}[0]
 }

@@ -19,6 +19,7 @@ package com.davils.klix.core.internal
 
 import com.davils.klix.core.Limits
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.arguments.conversion.ChoiceConverter
 import com.davils.kore.core.text.SafeText
 
 private const val LONG_EXAMPLE: String = "\"--name\""
@@ -164,9 +165,22 @@ private fun environmentProblems(label: String, values: List<ValueSpec<*, *>>): L
 
 private fun promptProblems(label: String, values: List<ValueSpec<*, *>>): List<String> {
     val skipping = values.filter { value -> value.details.isSkippingPrompts && value.kind != ValueKind.FLAG }
-    return skipping.map { value ->
+    val misplaced = skipping.map { value ->
         "Command $label declares ${shown(value.displayName)} as skipping prompts, which only a flag may"
     }
+    return misplaced + values.flatMap { value -> questionProblems(label, value) }
+}
+
+private fun questionProblems(label: String, value: ValueSpec<*, *>): List<String> {
+    val question = value.details.question ?: return emptyList()
+    val name = shown(value.displayName)
+    val isMultiSelectable = value.converter is ChoiceConverter<*> && !value.details.isSensitive
+    return listOfNotNull(
+        "Command $label declares an empty question for $name".takeIf { question.isBlank() },
+        "Command $label lets $name prompt, which a multiple value may only with choices and when not sensitive"
+            .takeIf { value.kind == ValueKind.MULTIPLE && !isMultiSelectable },
+        "Command $label declares a question for $name, which skips prompts".takeIf { value.details.isSkippingPrompts },
+    )
 }
 
 private fun duplicatesOf(names: List<String>): Set<String> {

@@ -122,6 +122,7 @@ public final class com/davils/klix/core/declaration/CommandBuilder {
 public final class com/davils/klix/core/declaration/ValueBuilder {
 	public final fun describedAs (Ljava/lang/String;)V
 	public final fun fromEnvironment (Ljava/lang/String;)V
+	public final fun prompt (Ljava/lang/String;)V
 	public final fun sensitive ()V
 	public final fun skipsPrompts ()V
 }

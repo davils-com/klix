@@ -32,18 +32,29 @@ internal fun <T : Any, R> resolved(
     spec: ValueSpec<T, R>,
     given: List<String>?,
     environment: Map<String, String>,
+    isPrompting: Boolean,
 ): ResolvedValue {
     if (given != null) return fromCommandLine(spec, given)
-    return fromEnvironment(spec = spec, environment = environment)
+    val isAsking = isPrompting && spec.details.question != null
+    return fromEnvironment(spec = spec, environment = environment, isAsking = isAsking)
 }
 
-private fun <T : Any, R> fromEnvironment(spec: ValueSpec<T, R>, environment: Map<String, String>): ResolvedValue {
-    val variable = spec.details.environmentVariable ?: return fromDefault(spec)
-    return fromVariable(spec = spec, variable = variable, raw = environment[variable])
+private fun <T : Any, R> fromEnvironment(
+    spec: ValueSpec<T, R>,
+    environment: Map<String, String>,
+    isAsking: Boolean,
+): ResolvedValue {
+    val variable = spec.details.environmentVariable ?: return fromDefault(spec, isAsking)
+    return fromVariable(spec = spec, variable = variable, raw = environment[variable], isAsking = isAsking)
 }
 
-private fun <T : Any, R> fromVariable(spec: ValueSpec<T, R>, variable: String, raw: String?): ResolvedValue {
-    if (raw.isNullOrEmpty()) return fromDefault(spec)
+private fun <T : Any, R> fromVariable(
+    spec: ValueSpec<T, R>,
+    variable: String,
+    raw: String?,
+    isAsking: Boolean,
+): ResolvedValue {
+    if (raw.isNullOrEmpty()) return fromDefault(spec, isAsking)
     val overlong = "the environment variable ${shown(variable)} is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"
     return refused(overlong).takeIf { raw.length > Limits.MAX_ARGUMENT_LENGTH }
         ?: converted(spec = spec, texts = listOf(raw), origin = environmentOrigin(variable))
@@ -60,6 +71,7 @@ private fun <T : Any, R> fromCommandLine(spec: ValueSpec<T, R>, given: List<Stri
     return ResolvedValue(
         problems = converted.problems,
         warnings = listOfNotNull(exposureWarning(spec)),
+        isSkippingPrompts = converted.isSkippingPrompts,
         binding = converted::bind,
     )
 }
@@ -77,10 +89,14 @@ private fun <T : Any, R> converted(spec: ValueSpec<T, R>, texts: List<String>, o
         }
     }
     val values = results.mapNotNull { (_, result) -> result.getOrNull() }
-    return ResolvedValue(problems = problems, warnings = emptyList()) { spec.bind(values) }
+    val isSkippingPrompts = spec.details.isSkippingPrompts && values.singleOrNull() == true
+    return ResolvedValue(problems = problems, warnings = emptyList(), isSkippingPrompts = isSkippingPrompts) {
+        spec.bind(values)
+    }
 }
 
-private fun <T : Any, R> fromDefault(spec: ValueSpec<T, R>): ResolvedValue {
+private fun <T : Any, R> fromDefault(spec: ValueSpec<T, R>, isAsking: Boolean): ResolvedValue {
+    if (isAsking) return ResolvedValue(problems = emptyList(), warnings = emptyList(), isAwaitingAnswer = true) {}
     val values = listOfNotNull(spec.default)
     return ResolvedValue(problems = listOfNotNull(missingValue(spec)), warnings = emptyList()) { spec.bind(values) }
 }

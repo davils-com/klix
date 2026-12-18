@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   also its answer where nobody can answer: klix asks only when the terminal is interactive, has cursor control and
   reads input. Without a `default` such a prompt ends the command with exit code 1. A secret is never shown, an empty
   answer to `ask` or `secret` is refused, and Ctrl+C or the end of the input ends the command with exit code 130.
+- **Questions for declared values.** `ValueBuilder.prompt(question)` asks for an argument, an option or a flag when
+  neither the command line nor its environment variable gives it, before the action runs and after the command line
+  was found sound. A flag is confirmed, a `multiple` value with a choice converter is a selection of several choices,
+  a sensitive value is a secret, a choice converter gives a selection and anything else is typed and read by its
+  converter, asking again when it refuses. It asks only where the prompts of `run { }` ask, and the value falls back
+  as without a question otherwise. A blank question, one on a flag that skips prompts and one on a `multiple` value
+  without choices or that is sensitive are refused when the commands are declared.
 - **A flag that skips prompts.** `ValueBuilder.skipsPrompts()` declares a flag, such as `--yes`, that makes every
   prompt of its command and the commands below it take its `default` when it is `true`, from the command line or from
   its environment variable. Only a flag may declare it.

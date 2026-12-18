@@ -17,7 +17,7 @@ package com.davils.klix.core.fixture
 
 import com.davils.klix.core.Terminal
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.flow
 
 private const val DEFAULT_COLUMNS: Int = 80
 private const val DEFAULT_ROWS: Int = 24
@@ -35,6 +35,7 @@ internal class RecordingTerminal(
     private val output: StringBuilder = StringBuilder()
     private val errors: StringBuilder = StringBuilder()
     private var inputReadings: Int = 0
+    private var consumed: Int = 0
 
     val stdout: String get() = output.toString()
     val stderr: String get() = errors.toString()
@@ -46,11 +47,19 @@ internal class RecordingTerminal(
 
     override suspend fun <T> readingInput(block: suspend (input: Flow<String>) -> T): T {
         inputReadings += 1
-        return block(input.asFlow())
+        return block(remainingInput())
     }
 
     override fun writeError(text: String) {
         errors.append(text)
         onWriteError(text)
+    }
+
+    private fun remainingInput(): Flow<String> = flow {
+        while (consumed < input.size) {
+            val chunk = input[consumed]
+            consumed += 1
+            emit(chunk)
+        }
     }
 }

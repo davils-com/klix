@@ -16,6 +16,8 @@
 package com.davils.klix.core
 
 import com.davils.klix.core.fixture.RecordingTerminal
+import com.davils.klix.core.fixture.executed
+import com.davils.klix.core.fixture.prompting
 import com.davils.kore.core.arguments.conversion.ConversionException
 import com.davils.kore.core.arguments.conversion.Converter
 import com.davils.kore.testing.HostileFragments
@@ -26,6 +28,7 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.constant
+import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
@@ -43,6 +46,10 @@ private val secrets: Arb<String> = Arb.choice(
     Arb.constant(HostileFragments.LONE_HIGH_SURROGATE),
 )
 
+private fun marked(fragment: String): String = "$MARKER$fragment"
+
+private val typedSecrets: Arb<String> = Arb.string(minSize = 4).map { fragment -> marked(fragment) }
+
 private val vault: Cli = cli("vault") {
     val token by optional(TOKEN, type = refusingEverything) {
         sensitive()
@@ -58,7 +65,7 @@ private val vault: Cli = cli("vault") {
 class SecrecyPropertyTest : FunSpec({
     test("a refused sensitive value is never shown, however often and wherever it is given") {
         checkAll(secrets) { fragment ->
-            val secret = "$MARKER$fragment"
+            val secret = marked(fragment)
             val argvs = listOf(
                 listOf(TOKEN, secret, "open"),
                 listOf(TOKEN, secret, TOKEN, secret, "open"),
@@ -84,11 +91,45 @@ class SecrecyPropertyTest : FunSpec({
             val terminal = RecordingTerminal()
             vault.execute(
                 argv = emptyList(),
-                environment = mapOf(TOKEN_VARIABLE to "$MARKER$fragment"),
+                environment = mapOf(TOKEN_VARIABLE to marked(fragment)),
                 terminal = terminal,
             )
 
             terminal.stderr shouldNotContain MARKER
+        }
+    }
+
+    test("a sensitive value typed into its prompt is never shown") {
+        checkAll(typedSecrets) { secret ->
+            val tokens = mutableListOf<String>()
+
+            val execution = executed(prompting(listOf(secret, "\r"))) {
+                val token by required(TOKEN) {
+                    sensitive()
+                    prompt("Token")
+                }
+                run { tokens += token }
+            }
+
+            tokens shouldBe listOf(secret)
+            execution.stdout.contains(MARKER) shouldBe false
+            execution.stderr.contains(MARKER) shouldBe false
+        }
+    }
+
+    test("a sensitive value that its converter refuses in a prompt is never shown") {
+        checkAll(secrets) { fragment ->
+            val execution = executed(prompting(listOf(marked(fragment), "\r"))) {
+                required(TOKEN, type = refusingEverything) {
+                    sensitive()
+                    prompt("Token")
+                }
+                run {}
+            }
+
+            execution.exitCode shouldBe CommandExitCodes.CANCELLED
+            execution.stdout.contains(MARKER) shouldBe false
+            execution.stderr.contains(MARKER) shouldBe false
         }
     }
 })

@@ -15,15 +15,14 @@
  */
 package com.davils.klix.core
 
-import com.davils.klix.core.declaration.CommandBuilder
-import com.davils.klix.core.fixture.Executed
 import com.davils.klix.core.fixture.RecordingTerminal
+import com.davils.klix.core.fixture.executed
+import com.davils.klix.core.fixture.prompting
 import com.davils.kore.testing.HostileFragments
 import com.davils.kore.testing.isSafeToShow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
-private const val TOOL: String = "tool"
 private const val NAME: String = "Name"
 private const val DEMO: String = "demo"
 private const val ENTER: String = "\r"
@@ -35,19 +34,6 @@ private const val YES_VARIABLE: String = "TOOL_YES"
 private const val SECRET: String = "hunter2"
 private const val TOKEN: String = "Token"
 private const val UNEXPECTED: String = """error: "tool" failed unexpectedly (IllegalArgumentException)""" + "\n"
-
-private fun prompting(input: List<String> = emptyList()): RecordingTerminal =
-    RecordingTerminal(isInteractive = true, hasCursorControl = true, hasInput = true, input = input)
-
-private suspend fun executed(
-    terminal: RecordingTerminal,
-    argv: List<String> = emptyList(),
-    environment: Map<String, String> = emptyMap(),
-    declaration: CommandBuilder.() -> Unit,
-): Executed {
-    val exitCode = cli(TOOL, declaration).execute(argv = argv, environment = environment, terminal = terminal)
-    return Executed(exitCode = exitCode, terminal = terminal)
-}
 
 class PromptTest : FunSpec({
     context("ask") {

@@ -181,6 +181,41 @@ is typed and not in the line that sums up the answer, where it appears as `****`
 answer with `enter a value`. Ctrl+C or the end of the input inside a prompt restores the terminal and ends the command
 with `error: cancelled` and exit code 130.
 
+A value declared with `prompt(question)` is asked for when neither the command line nor its environment variable gives
+it, before the action runs:
+
+```kotlin
+command("init") {
+    flag("--yes", "-y") {
+        describedAs("Accept every default")
+        skipsPrompts()
+    }
+    val name by argument("name") { prompt("Project name") }
+    val template by defaulted("--template", default = "library", type = Converters.choice("library", "service")) {
+        prompt("Template")
+    }
+    val features by multiple("--feature", type = Converters.choice("docs", "testing")) { prompt("Features") }
+    val token by optional("--token") {
+        fromEnvironment("KREATE_TOKEN")
+        sensitive()
+        prompt("Access token")
+    }
+
+    run {
+        createProject(name = name, template = template, features = features, token = token)
+        success("Created $name from $template")
+    }
+}
+```
+
+`kreate init` in a terminal asks for the name, the template, the features and the token; `kreate init demo --yes`
+asks nothing and takes the defaults. A flag asks yes or no, a `multiple` value with a choice converter lets the user
+mark several choices, a sensitive value is asked as a secret, a choice converter gives a selection with the cursor on
+the default, and any other value is typed and read by its converter, which asks again with its reason when it refuses
+the answer. Questions are asked only where the prompts of `run { }` ask; elsewhere the value falls back as without a
+question, so a missing required value is still reported before anything is asked, with exit code 2. Problems of the
+command line are always reported first, and a question is never asked for them.
+
 ## Native access on the JVM
 
 On the JVM klix reads raw input and the size of the terminal, and on Windows switches on the styles of the console,
@@ -200,11 +235,10 @@ input and reports the default size.
 
 ## Not in 1.1.0 yet
 
-Prompts that ask for a missing value of an argument or an option, a terminal backend that knows raw mode and the size
-of the terminal on Linux, macOS and Windows and a scripted terminal for tests of tools built with klix follow in later
-versions. Until then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on
-Kotlin/Native it only tells whether the process has a terminal. `Cli.main` restores the style and the cursor of the
-terminal when Ctrl+C ends the process.
+A terminal backend that knows raw mode and the size of the terminal on Linux, macOS and Windows and a scripted
+terminal for tests of tools built with klix follow in later versions. Until then `Terminal.standard()` is never
+interactive on Wasm, and on the JVM and on Kotlin/Native it only tells whether the process has a terminal.
+`Cli.main` restores the style and the cursor of the terminal when Ctrl+C ends the process.
 
 ## Security
 

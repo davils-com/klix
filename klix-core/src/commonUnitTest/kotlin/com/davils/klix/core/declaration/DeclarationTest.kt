@@ -37,6 +37,9 @@ private const val BAD_NAME: String = "Bad_Name"
 private const val HELP: String = "--help"
 private const val VERSION_OPTION: String = "--version"
 private const val TOKEN_VARIABLE: String = "TOKEN"
+private const val TAG_OPTION: String = "--tag"
+private const val MULTIPLE_PROMPT_REFUSAL: String =
+    """- Command "tool" lets "--tag" prompt, which a multiple value may only with choices and when not sensitive"""
 
 private fun refusalOf(block: CommandBuilder.() -> Unit): String =
     shouldThrow<IllegalArgumentException> { cli(TOOL, block) }.message.orEmpty()
@@ -308,6 +311,67 @@ class DeclarationTest : FunSpec({
 
             lines.contains("""- Command "tool" declares "<word>" as skipping prompts, which only a flag may""") shouldBe
                 true
+        }
+    }
+
+    context("questions") {
+        test("every kind of value may ask") {
+            shouldNotThrowAny {
+                cli(TOOL) {
+                    argument(WORD) { prompt("Word") }
+                    required("--name") { prompt("Name") }
+                    defaulted("--host", default = "localhost") { prompt("Host") }
+                    optional(TOKEN_OPTION) {
+                        sensitive()
+                        prompt("Token")
+                    }
+                    multiple("--size", type = Converters.choice("s", "m")) { prompt("Sizes") }
+                    flag("--force") { prompt("Overwrite?") }
+                    run {}
+                }
+            }
+        }
+
+        test("a multiple value without choices is refused") {
+            val lines = refusalOf {
+                multiple(TAG_OPTION) { prompt("Tags") }
+                run {}
+            }.lines()
+
+            lines.contains(MULTIPLE_PROMPT_REFUSAL) shouldBe true
+        }
+
+        test("a sensitive multiple value is refused") {
+            val lines = refusalOf {
+                multiple(TAG_OPTION, type = Converters.choice("a", "b")) {
+                    sensitive()
+                    prompt("Tags")
+                }
+                run {}
+            }.lines()
+
+            lines.contains(MULTIPLE_PROMPT_REFUSAL) shouldBe true
+        }
+
+        test("a blank question is refused") {
+            val lines = refusalOf {
+                optional("--x") { prompt(" ") }
+                run {}
+            }.lines()
+
+            lines.contains("""- Command "tool" declares an empty question for "--x"""") shouldBe true
+        }
+
+        test("a flag that skips prompts and asks is refused") {
+            val lines = refusalOf {
+                flag("--skip") {
+                    skipsPrompts()
+                    prompt("Skip every question?")
+                }
+                run {}
+            }.lines()
+
+            lines.contains("""- Command "tool" declares a question for "--skip", which skips prompts""") shouldBe true
         }
     }
 

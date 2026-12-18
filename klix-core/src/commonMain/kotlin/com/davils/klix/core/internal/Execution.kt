@@ -55,11 +55,17 @@ internal class Execution(
 
     private suspend fun ran(line: CommandLine): ExitCode {
         val values = line.path.flatMap { command -> command.values }
+        val skipping = values.filter { value -> value.details.isSkippingPrompts }.associateWith { value ->
+            resolved(spec = value, given = line.raw[value], environment = environment, isPrompting = false)
+        }
+        val isSkipped = skipping.values.any { value -> value.isSkippingPrompts }
+        val isPrompting = !isSkipped && canPrompt()
         val resolved = values.map { value ->
-            resolved(
+            skipping[value] ?: resolved(
                 spec = value,
                 given = line.raw[value],
                 environment = environment,
+                isPrompting = isPrompting,
             )
         }
         val warnings = resolved.flatMap { value -> value.warnings }
@@ -67,8 +73,8 @@ internal class Execution(
         val problems = line.problems + resolved.flatMap { value -> value.problems }
         if (problems.isNotEmpty()) return reported(line.command, problems)
         resolved.forEach { value -> value.bind() }
-        val isSkippingPrompts = values.any { value -> value.isSkippingPromptsNow }
-        return acted(line.command, isPrompting = !isSkippingPrompts && canPrompt())
+        val unanswered = values.filterIndexed { index, _ -> resolved[index].isAwaitingAnswer }
+        return acted(line.command, isPrompting = isPrompting, unanswered = unanswered)
     }
 
     private fun canPrompt(): Boolean = terminal.isInteractive && terminal.hasCursorControl && terminal.hasInput
@@ -79,9 +85,16 @@ internal class Execution(
         return CommandExitCodes.USAGE
     }
 
-    private suspend fun acted(command: CommandSpec, isPrompting: Boolean): ExitCode {
+    private suspend fun acted(
+        command: CommandSpec,
+        isPrompting: Boolean,
+        unanswered: List<ValueSpec<*, *>>,
+    ): ExitCode {
         val action = command.action ?: return usageOnly(command)
-        val outcome = attempted { RunScope(terminal = terminal, isPrompting = isPrompting).action() }
+        val outcome = attempted {
+            unanswered.forEach { value -> promptedValue(value, terminal) }
+            RunScope(terminal = terminal, isPrompting = isPrompting).action()
+        }
         return outcome.fold(
             onSuccess = { CommandExitCodes.SUCCESS },
             onFailure = { failure -> failed(command, failure) },

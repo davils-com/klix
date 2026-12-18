@@ -19,6 +19,7 @@ package com.davils.klix.core
 
 import com.davils.klix.core.internal.CommandFailure
 import com.davils.klix.core.internal.ConfirmPrompt
+import com.davils.klix.core.internal.EMPTY_ANSWER
 import com.davils.klix.core.internal.MultiSelectPrompt
 import com.davils.klix.core.internal.Prompt
 import com.davils.klix.core.internal.SPINNER_INTERVAL
@@ -35,7 +36,6 @@ import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.Limits as KoreLimits
 
-private const val EMPTY_ANSWER: String = "enter a value"
 private const val EMPTY_DEFAULT: String = "The default answer of a text prompt must not be empty"
 private const val UNKNOWN_DEFAULT: String = "The default answer of a selection must be one of its choices"
 

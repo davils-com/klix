@@ -20,4 +20,5 @@ internal class ValueDetails(
     val environmentVariable: String?,
     val isSensitive: Boolean,
     val isSkippingPrompts: Boolean,
+    val question: String?,
 )
