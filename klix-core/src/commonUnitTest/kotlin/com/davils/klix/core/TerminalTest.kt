@@ -17,8 +17,12 @@ package com.davils.klix.core
 
 import com.davils.klix.core.fixture.RecordingTerminal
 import io.kotest.assertions.throwables.shouldNotThrowAny
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+
+private const val DEFAULT_COLUMNS: Int = 80
+private const val DEFAULT_ROWS: Int = 24
 
 class TerminalTest : FunSpec({
     context("writeln") {
@@ -37,6 +41,25 @@ class TerminalTest : FunSpec({
             terminal.writeln()
 
             terminal.stdout shouldBe "\n"
+        }
+    }
+
+    context("a terminal of version 1.0.0") {
+        val legacy = object : Terminal {
+            override val isInteractive: Boolean = false
+
+            override fun write(text: String) = Unit
+
+            override fun writeError(text: String) = Unit
+        }
+
+        test("reads no input") {
+            shouldThrow<IllegalStateException> { legacy.readingInput { } }
+        }
+
+        test("is 80 columns wide and 24 rows high") {
+            legacy.columns shouldBe DEFAULT_COLUMNS
+            legacy.rows shouldBe DEFAULT_ROWS
         }
     }
 

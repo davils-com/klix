@@ -64,9 +64,12 @@ public final class com/davils/klix/core/Style : java/lang/Enum {
 
 public abstract interface class com/davils/klix/core/Terminal {
 	public static final field Companion Lcom/davils/klix/core/Terminal$Companion;
+	public fun getColumns ()I
 	public fun getHasCursorControl ()Z
 	public fun getHasStyles ()Z
+	public fun getRows ()I
 	public abstract fun isInteractive ()Z
+	public fun readingInput (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun write (Ljava/lang/String;)V
 	public abstract fun writeError (Ljava/lang/String;)V
 	public fun writeln (Ljava/lang/String;)V

@@ -17,10 +17,16 @@
 
 package com.davils.klix.core.internal
 
-import com.davils.klix.core.Terminal
+import kotlin.time.Duration
 
-internal actual fun standardTerminal(): Terminal = object : Terminal {
+private const val END_OF_INPUT: String = "\u0004"
+
+internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
     override val isInteractive: Boolean = false
+
+    override val hasCursorControl: Boolean = false
+
+    override val hasStyles: Boolean = false
 
     override fun write(text: String) {
         writeOutput(text)
@@ -29,6 +35,14 @@ internal actual fun standardTerminal(): Terminal = object : Terminal {
     override fun writeError(text: String) {
         writeErrorOutput(text)
     }
+
+    override fun enterRawMode(): Boolean = false
+
+    override fun leaveRawMode() = Unit
+
+    override fun read(timeout: Duration): String = END_OF_INPUT
+
+    override fun windowSize(): WindowSize? = null
 }
 
 @JsFun(

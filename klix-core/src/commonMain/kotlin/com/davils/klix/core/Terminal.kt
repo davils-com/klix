@@ -16,6 +16,10 @@
 package com.davils.klix.core
 
 import com.davils.klix.core.internal.standardTerminal
+import kotlinx.coroutines.flow.Flow
+
+private const val DEFAULT_COLUMNS: Int = 80
+private const val DEFAULT_ROWS: Int = 24
 
 /**
  * The terminal a command line program reads from and writes to.
@@ -55,6 +59,46 @@ public interface Terminal {
      * @since 1.1.0
      */
     public val hasCursorControl: Boolean get() = hasStyles
+
+    /**
+     * The width of this terminal in columns, at least 1.
+     *
+     * It is read on every access, so it follows a window that the user resizes. An implementation that knows no size
+     * reports 80.
+     *
+     * @since 1.1.0
+     */
+    public val columns: Int get() = DEFAULT_COLUMNS
+
+    /**
+     * The height of this terminal in rows, at least 1.
+     *
+     * It is read on every access, so it follows a window that the user resizes. An implementation that knows no size
+     * reports 24.
+     *
+     * @since 1.1.0
+     */
+    public val rows: Int get() = DEFAULT_ROWS
+
+    /**
+     * Runs [block] with the text the user types, read in raw mode.
+     *
+     * Raw mode holds only for [block]: the terminal passes every key on as it is typed and echoes nothing in the
+     * meantime, and it is left again however [block] ends. A chunk is what one read delivered, so it may hold one key,
+     * a part of an escape sequence or a whole paste. `"\u0004"` (Ctrl+D) ends the input, and it is also what a closed
+     * input delivers. The flow reads on the thread of the caller and blocks it for at most 50 ms between two checks for
+     * cancellation.
+     *
+     * Unless an implementation overrides it, it throws an [IllegalStateException].
+     *
+     * @param T the type [block] returns.
+     * @param block receives the typed chunks and runs while raw mode holds.
+     * @return what [block] returns.
+     * @throws IllegalStateException when this terminal reads no input or cannot switch to raw mode.
+     * @since 1.1.0
+     */
+    public suspend fun <T> readingInput(block: suspend (input: Flow<String>) -> T): T =
+        error("This terminal reads no input")
 
     /**
      * Writes [text] to the standard output, as given.

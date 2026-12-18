@@ -16,6 +16,8 @@
 package com.davils.klix.core.fixture
 
 import com.davils.klix.core.Terminal
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
 
 private const val DEFAULT_COLUMNS: Int = 80
 private const val DEFAULT_ROWS: Int = 24
@@ -24,9 +26,9 @@ internal class RecordingTerminal(
     override val isInteractive: Boolean = false,
     override val hasStyles: Boolean = false,
     override val hasCursorControl: Boolean = hasStyles,
-    val input: List<String> = emptyList(),
-    val columns: Int = DEFAULT_COLUMNS,
-    val rows: Int = DEFAULT_ROWS,
+    private val input: List<String> = emptyList(),
+    override val columns: Int = DEFAULT_COLUMNS,
+    override val rows: Int = DEFAULT_ROWS,
     private val onWriteError: (String) -> Unit = {},
 ) : Terminal {
     private val output: StringBuilder = StringBuilder()
@@ -38,6 +40,8 @@ internal class RecordingTerminal(
     override fun write(text: String) {
         output.append(text)
     }
+
+    override suspend fun <T> readingInput(block: suspend (input: Flow<String>) -> T): T = block(input.asFlow())
 
     override fun writeError(text: String) {
         errors.append(text)

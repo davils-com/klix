@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Raw input and the size of a terminal.** `Terminal.readingInput { }` hands the text the user types, chunk by
+  chunk, to its block while the terminal is in raw mode, and leaves raw mode however the block ends. `Terminal.columns`
+  and `Terminal.rows` report the size, 80 x 24 by default. A terminal of 1.0.0 stays valid: it reads no input.
 - **Cursor control apart from colour.** `Terminal.hasCursorControl` says whether a terminal interprets ANSI control
   sequences; its default follows `hasStyles`. `TERM=dumb` switches it off, `NO_COLOR` does not, so the spinner still
   turns, without colour, and the terminal is still restored under `NO_COLOR`.

@@ -15,6 +15,8 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Terminal
+import com.davils.klix.core.fixture.FakeDevice
 import com.davils.klix.core.fixture.RecordingTerminal
 import com.davils.knot.shutdown.shutdown
 import io.kotest.core.spec.style.FunSpec
@@ -23,7 +25,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 
-private suspend fun restoredOn(terminal: RecordingTerminal): String {
+private const val RESTORED: String = "\u001B[0m\u001B[?25h"
+
+private suspend fun restoredOn(terminal: Terminal): String {
     val scope = CoroutineScope(SupervisorJob())
     try {
         val shutdown = shutdown(scope)
@@ -32,19 +36,29 @@ private suspend fun restoredOn(terminal: RecordingTerminal): String {
     } finally {
         scope.cancel()
     }
-    return terminal.stderr
+    return (terminal as? RecordingTerminal)?.stderr.orEmpty()
 }
 
 class RestorationTest : FunSpec({
     context("restoring") {
         test("resets the style and shows the cursor") {
-            restoredOn(RecordingTerminal(hasStyles = true)) shouldBe "\u001B[0m\u001B[?25h"
+            restoredOn(RecordingTerminal(hasStyles = true)) shouldBe RESTORED
         }
 
         test("restores a terminal with cursor control but no colour") {
             val terminal = RecordingTerminal(hasStyles = false, hasCursorControl = true)
 
-            restoredOn(terminal) shouldBe "\u001B[0m\u001B[?25h"
+            restoredOn(terminal) shouldBe RESTORED
+        }
+
+        test("leaves raw mode before showing the cursor") {
+            val device = FakeDevice()
+            device.enterRawMode()
+
+            restoredOn(StandardTerminal(device))
+
+            device.calls.last() shouldBe "leaveRawMode"
+            device.stderr shouldBe RESTORED
         }
 
         test("writes nothing to a terminal without styles") {

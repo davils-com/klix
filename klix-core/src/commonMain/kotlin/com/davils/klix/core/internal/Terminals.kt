@@ -17,4 +17,6 @@ package com.davils.klix.core.internal
 
 import com.davils.klix.core.Terminal
 
-internal expect fun standardTerminal(): Terminal
+internal expect fun standardDevice(): TerminalDevice
+
+internal fun standardTerminal(): Terminal = StandardTerminal(standardDevice())

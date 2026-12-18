@@ -17,15 +17,17 @@
 
 package com.davils.klix.core.internal
 
-import com.davils.klix.core.Terminal
 import com.davils.kore.core.processEnvironment
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.posix.fileno
 import platform.posix.isatty
 import platform.posix.stdin
 import platform.posix.stdout
+import kotlin.time.Duration
 
-internal actual fun standardTerminal(): Terminal = object : Terminal {
+private const val END_OF_INPUT: String = "\u0004"
+
+internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
     override val isInteractive: Boolean = isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0
 
     private val environment: Map<String, String> = processEnvironment()
@@ -41,4 +43,12 @@ internal actual fun standardTerminal(): Terminal = object : Terminal {
     override fun writeError(text: String) {
         writeStandardError(text)
     }
+
+    override fun enterRawMode(): Boolean = false
+
+    override fun leaveRawMode() = Unit
+
+    override fun read(timeout: Duration): String = END_OF_INPUT
+
+    override fun windowSize(): WindowSize? = null
 }

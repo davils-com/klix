@@ -15,10 +15,12 @@
  */
 package com.davils.klix.core.internal
 
-import com.davils.klix.core.Terminal
 import com.davils.kore.core.processEnvironment
+import kotlin.time.Duration
 
-internal actual fun standardTerminal(): Terminal = object : Terminal {
+private const val END_OF_INPUT: String = "\u0004"
+
+internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
     override val isInteractive: Boolean = System.console()?.isTerminal() == true
 
     private val osName: String? = System.getProperty("os.name")
@@ -44,6 +46,14 @@ internal actual fun standardTerminal(): Terminal = object : Terminal {
         System.err.print(text)
         System.err.flush()
     }
+
+    override fun enterRawMode(): Boolean = false
+
+    override fun leaveRawMode() = Unit
+
+    override fun read(timeout: Duration): String = END_OF_INPUT
+
+    override fun windowSize(): WindowSize? = null
 }
 
 internal fun hasCursorControl(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean {
