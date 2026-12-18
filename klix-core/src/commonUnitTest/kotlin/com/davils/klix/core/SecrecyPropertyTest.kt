@@ -35,6 +35,8 @@ import io.kotest.property.checkAll
 private const val MARKER: String = "s3cr3t"
 private const val TOKEN: String = "--token"
 private const val TOKEN_VARIABLE: String = "VAULT_TOKEN"
+private const val TYPED_ANSWER: String = "typed"
+private const val QUESTION: String = "Token"
 
 private val refusingEverything: Converter<String> = Converter { raw -> throw ConversionException("is not $raw") }
 
@@ -106,7 +108,7 @@ class SecrecyPropertyTest : FunSpec({
             val execution = executed(prompting(listOf(secret, "\r"))) {
                 val token by required(TOKEN) {
                     sensitive()
-                    prompt("Token")
+                    prompt(QUESTION)
                 }
                 run { tokens += token }
             }
@@ -117,12 +119,34 @@ class SecrecyPropertyTest : FunSpec({
         }
     }
 
+    test("the default of a sensitive prompted value is never shown, whether something is typed or not") {
+        checkAll(secrets) { fragment ->
+            val default = marked(fragment)
+            val answers = mapOf(listOf("\r") to default, listOf(TYPED_ANSWER, "\r") to TYPED_ANSWER)
+            for ((typed, answer) in answers) {
+                val tokens = mutableListOf<String>()
+
+                val execution = executed(prompting(typed)) {
+                    val token by defaulted(TOKEN, default = default) {
+                        sensitive()
+                        prompt(QUESTION)
+                    }
+                    run { tokens += token }
+                }
+
+                tokens shouldBe listOf(answer)
+                execution.stdout.contains(MARKER) shouldBe false
+                execution.stderr.contains(MARKER) shouldBe false
+            }
+        }
+    }
+
     test("a sensitive value that its converter refuses in a prompt is never shown") {
         checkAll(secrets) { fragment ->
             val execution = executed(prompting(listOf(marked(fragment), "\r"))) {
                 required(TOKEN, type = refusingEverything) {
                     sensitive()
-                    prompt("Token")
+                    prompt(QUESTION)
                 }
                 run {}
             }
