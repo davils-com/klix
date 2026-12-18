@@ -23,10 +23,11 @@ gradle:
 check:
   tasks: [check]
   reproducible:
-    clean-tasks: [":klix-core:clean"]
-    tasks: [":klix-core:jvmJar"]
+    clean-tasks: [":klix-core:clean", ":klix-testing:clean"]
+    tasks: [":klix-core:jvmJar", ":klix-testing:jvmJar"]
     artifacts:
       - "klix-core/build/libs/*.jar"
+      - "klix-testing/build/libs/*.jar"
 
 policy:
   # The terminal of a command line differs between operating systems, so develop, main and a tag run on Windows too.
@@ -56,6 +57,7 @@ publish:
   build-tasks: [assemble]
   tasks:
     - ":klix-core:publishAllPublicationsToDavilsRepository"
+    - ":klix-testing:publishAllPublicationsToDavilsRepository"
 
 snapshot:
   # Klix's own build makes every build without a release tag a snapshot.
@@ -84,10 +86,30 @@ release:
       - path: com/davils/klix-core
         artifact: klix-core
         task: ":klix-core:publishKotlinMultiplatformPublicationToDavilsRepository"
+      - path: com/davils/klix-testing-jvm
+        artifact: klix-testing-jvm
+        task: ":klix-testing:publishJvmPublicationToDavilsRepository"
+      - path: com/davils/klix-testing-wasm-js
+        artifact: klix-testing-wasm-js
+        task: ":klix-testing:publishWasmJsPublicationToDavilsRepository"
+      - path: com/davils/klix-testing-linuxx64
+        artifact: klix-testing-linuxx64
+        task: ":klix-testing:publishLinuxX64PublicationToDavilsRepository"
+      - path: com/davils/klix-testing-macosarm64
+        artifact: klix-testing-macosarm64
+        task: ":klix-testing:publishMacosArm64PublicationToDavilsRepository"
+      - path: com/davils/klix-testing-mingwx64
+        artifact: klix-testing-mingwx64
+        task: ":klix-testing:publishMingwX64PublicationToDavilsRepository"
+      - path: com/davils/klix-testing
+        artifact: klix-testing
+        task: ":klix-testing:publishKotlinMultiplatformPublicationToDavilsRepository"
   attest:
     subjects:
       - "klix-core/build/libs/*.jar"
       - "klix-core/build/libs/*.klib"
+      - "klix-testing/build/libs/*.jar"
+      - "klix-testing/build/libs/*.klib"
   github-release:
     enabled: false
 

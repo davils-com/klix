@@ -1,0 +1,29 @@
+public final class com/davils/klix/testing/Keys {
+	public static final field BACKSPACE Ljava/lang/String;
+	public static final field CTRL_C Ljava/lang/String;
+	public static final field CTRL_D Ljava/lang/String;
+	public static final field DOWN Ljava/lang/String;
+	public static final field ENTER Ljava/lang/String;
+	public static final field INSTANCE Lcom/davils/klix/testing/Keys;
+	public static final field SPACE Ljava/lang/String;
+	public static final field UP Ljava/lang/String;
+}
+
+public final class com/davils/klix/testing/ScriptedTerminal : com/davils/klix/core/Terminal {
+	public fun <init> ([Ljava/lang/String;IIZ)V
+	public synthetic fun <init> ([Ljava/lang/String;IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getColumns ()I
+	public final fun getErrorOutput ()Ljava/lang/String;
+	public fun getHasCursorControl ()Z
+	public fun getHasInput ()Z
+	public fun getHasStyles ()Z
+	public final fun getOutput ()Ljava/lang/String;
+	public fun getRows ()I
+	public final fun getScreen ()Ljava/util/List;
+	public final fun isCursorVisible ()Z
+	public fun isInteractive ()Z
+	public fun readingInput (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun write (Ljava/lang/String;)V
+	public fun writeError (Ljava/lang/String;)V
+}
+

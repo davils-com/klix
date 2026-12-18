@@ -10,11 +10,12 @@ defined exit code. Its exit codes are those of [knot](https://github.com/davils-
 | Module | Artifact | What it holds |
 |---|---|---|
 | `klix-core` | `com.davils:klix-core` | Commands, arguments and options declared in a DSL, values from the command line and the environment, help, errors with suggestions, exit codes and `execute` |
+| `klix-testing` | `com.davils:klix-testing` | `ScriptedTerminal` and `Keys`, to test the prompts and the output of a tool against what its screen shows |
 
-`klix-core` is a Kotlin Multiplatform library for the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and
-`mingwX64`, written for Kotlin 2.4 or newer. On the JVM it requires JDK 25 and is the named Java module
-`com.davils.klix.core`. On Wasm it is tested under Node.js. The native targets cover Linux on x86_64, macOS on Apple
-silicon and Windows on x86_64.
+Both are Kotlin Multiplatform libraries for the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and `mingwX64`,
+written for Kotlin 2.4 or newer. On the JVM they require JDK 25 and are the named Java modules `com.davils.klix.core`
+and `com.davils.klix.testing`. On Wasm they are tested under Node.js. The native targets cover Linux on x86_64, macOS on
+Apple silicon and Windows on x86_64.
 
 ## Installation
 
@@ -217,6 +218,49 @@ selection of such an optional value ends with `(none)`, where its cursor starts.
 question, so a missing required value is still reported before anything is asked, with exit code 2. Problems of the
 command line are always reported first, and a question is never asked for them.
 
+## Testing a tool
+
+`klix-testing` tests a tool built with klix the way a person uses it. Add it to the tests only, in `commonTest` of a
+multiplatform project:
+
+```kotlin
+dependencies {
+    testImplementation("com.davils:klix-testing:1.1.0")
+}
+```
+
+A `ScriptedTerminal` is an interactive terminal with cursor control and input, so klix prompts on it. It types its
+script into the prompts, one element after the other, and shows what the tool drew as the lines of a screen:
+
+```kotlin
+val tool = cli("tool") {
+    run {
+        val name = ask("Project name", default = null)
+        val template = select("Template", listOf("library", "service"), default = "library")
+        success("Created $name from $template")
+    }
+}
+
+test("asks for the name and the template") {
+    val terminal = ScriptedTerminal("demo", Keys.ENTER, Keys.DOWN, Keys.ENTER)
+
+    val exitCode = tool.execute(argv = emptyList(), environment = emptyMap(), terminal = terminal)
+
+    exitCode shouldBe CommandExitCodes.SUCCESS
+    terminal.screen shouldBe listOf("✔ Project name · demo", "✔ Template · service", "✔ Created demo from service")
+}
+```
+
+Text to type goes into the script as it is; `Keys` holds Enter, Backspace, Up, Down, Space, Ctrl+C and Ctrl+D. A
+prompt takes elements until it is answered and leaves the rest to the next prompt. When the script is used up, the
+input ends, so a prompt that still asks is cancelled and the command ends with exit code 130.
+
+`screen` holds the visible lines, from the standard output and the standard error in the order they were written,
+without styles, trailing spaces and trailing empty lines; it wraps at `columns`, 80 by default. `output` and
+`errorOutput` hold the raw text with every control sequence, and `isCursorVisible` tells whether klix showed the cursor
+again. `ScriptedTerminal(columns = 20, rows = 4, hasStyles = false)` tests a small terminal without styles. The
+screen follows only the control sequences klix writes, and the terminal is meant for tests, never for production.
+
 ## Native access on the JVM
 
 On the JVM klix reads raw input and the size of the terminal, and on Windows switches on the styles of the console,
@@ -236,8 +280,8 @@ input and reports the default size.
 
 ## Not in 1.1.0 yet
 
-A terminal backend that knows raw mode and the size of the terminal on Linux, macOS and Windows and a scripted
-terminal for tests of tools built with klix follow in later versions. Until then `Terminal.standard()` is never
+A terminal backend that knows raw mode and the size of the terminal on Linux, macOS and Windows follows in a later
+version. Until then `Terminal.standard()` is never
 interactive on Wasm, and on the JVM and on Kotlin/Native it only tells whether the process has a terminal.
 `Cli.main` restores the style and the cursor of the terminal when Ctrl+C ends the process.
 

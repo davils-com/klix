@@ -87,6 +87,7 @@ kreate {
             members = setOf(
                 ":",
                 ":klix-core",
+                ":klix-testing",
             )
         }
 

@@ -1,0 +1,53 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.davils:klix-testing>
+final class com.davils.klix.testing/ScriptedTerminal : com.davils.klix.core/Terminal { // com.davils.klix.testing/ScriptedTerminal|null[0]
+    constructor <init>(kotlin/Array<out kotlin/String>..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ...) // com.davils.klix.testing/ScriptedTerminal.<init>|<init>(kotlin.Array<out|kotlin.String>...;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val columns // com.davils.klix.testing/ScriptedTerminal.columns|{}columns[0]
+        final fun <get-columns>(): kotlin/Int // com.davils.klix.testing/ScriptedTerminal.columns.<get-columns>|<get-columns>(){}[0]
+    final val errorOutput // com.davils.klix.testing/ScriptedTerminal.errorOutput|{}errorOutput[0]
+        final fun <get-errorOutput>(): kotlin/String // com.davils.klix.testing/ScriptedTerminal.errorOutput.<get-errorOutput>|<get-errorOutput>(){}[0]
+    final val hasCursorControl // com.davils.klix.testing/ScriptedTerminal.hasCursorControl|{}hasCursorControl[0]
+        final fun <get-hasCursorControl>(): kotlin/Boolean // com.davils.klix.testing/ScriptedTerminal.hasCursorControl.<get-hasCursorControl>|<get-hasCursorControl>(){}[0]
+    final val hasInput // com.davils.klix.testing/ScriptedTerminal.hasInput|{}hasInput[0]
+        final fun <get-hasInput>(): kotlin/Boolean // com.davils.klix.testing/ScriptedTerminal.hasInput.<get-hasInput>|<get-hasInput>(){}[0]
+    final val hasStyles // com.davils.klix.testing/ScriptedTerminal.hasStyles|{}hasStyles[0]
+        final fun <get-hasStyles>(): kotlin/Boolean // com.davils.klix.testing/ScriptedTerminal.hasStyles.<get-hasStyles>|<get-hasStyles>(){}[0]
+    final val isCursorVisible // com.davils.klix.testing/ScriptedTerminal.isCursorVisible|{}isCursorVisible[0]
+        final fun <get-isCursorVisible>(): kotlin/Boolean // com.davils.klix.testing/ScriptedTerminal.isCursorVisible.<get-isCursorVisible>|<get-isCursorVisible>(){}[0]
+    final val isInteractive // com.davils.klix.testing/ScriptedTerminal.isInteractive|{}isInteractive[0]
+        final fun <get-isInteractive>(): kotlin/Boolean // com.davils.klix.testing/ScriptedTerminal.isInteractive.<get-isInteractive>|<get-isInteractive>(){}[0]
+    final val output // com.davils.klix.testing/ScriptedTerminal.output|{}output[0]
+        final fun <get-output>(): kotlin/String // com.davils.klix.testing/ScriptedTerminal.output.<get-output>|<get-output>(){}[0]
+    final val rows // com.davils.klix.testing/ScriptedTerminal.rows|{}rows[0]
+        final fun <get-rows>(): kotlin/Int // com.davils.klix.testing/ScriptedTerminal.rows.<get-rows>|<get-rows>(){}[0]
+    final val screen // com.davils.klix.testing/ScriptedTerminal.screen|{}screen[0]
+        final fun <get-screen>(): kotlin.collections/List<kotlin/String> // com.davils.klix.testing/ScriptedTerminal.screen.<get-screen>|<get-screen>(){}[0]
+
+    final fun write(kotlin/String) // com.davils.klix.testing/ScriptedTerminal.write|write(kotlin.String){}[0]
+    final fun writeError(kotlin/String) // com.davils.klix.testing/ScriptedTerminal.writeError|writeError(kotlin.String){}[0]
+    final suspend fun <#A1: kotlin/Any?> readingInput(kotlin.coroutines/SuspendFunction1<kotlinx.coroutines.flow/Flow<kotlin/String>, #A1>): #A1 // com.davils.klix.testing/ScriptedTerminal.readingInput|readingInput(kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.flow.Flow<kotlin.String>,0:0>){0§<kotlin.Any?>}[0]
+}
+
+final object com.davils.klix.testing/Keys { // com.davils.klix.testing/Keys|null[0]
+    final const val BACKSPACE // com.davils.klix.testing/Keys.BACKSPACE|{}BACKSPACE[0]
+        final fun <get-BACKSPACE>(): kotlin/String // com.davils.klix.testing/Keys.BACKSPACE.<get-BACKSPACE>|<get-BACKSPACE>(){}[0]
+    final const val CTRL_C // com.davils.klix.testing/Keys.CTRL_C|{}CTRL_C[0]
+        final fun <get-CTRL_C>(): kotlin/String // com.davils.klix.testing/Keys.CTRL_C.<get-CTRL_C>|<get-CTRL_C>(){}[0]
+    final const val CTRL_D // com.davils.klix.testing/Keys.CTRL_D|{}CTRL_D[0]
+        final fun <get-CTRL_D>(): kotlin/String // com.davils.klix.testing/Keys.CTRL_D.<get-CTRL_D>|<get-CTRL_D>(){}[0]
+    final const val DOWN // com.davils.klix.testing/Keys.DOWN|{}DOWN[0]
+        final fun <get-DOWN>(): kotlin/String // com.davils.klix.testing/Keys.DOWN.<get-DOWN>|<get-DOWN>(){}[0]
+    final const val ENTER // com.davils.klix.testing/Keys.ENTER|{}ENTER[0]
+        final fun <get-ENTER>(): kotlin/String // com.davils.klix.testing/Keys.ENTER.<get-ENTER>|<get-ENTER>(){}[0]
+    final const val SPACE // com.davils.klix.testing/Keys.SPACE|{}SPACE[0]
+        final fun <get-SPACE>(): kotlin/String // com.davils.klix.testing/Keys.SPACE.<get-SPACE>|<get-SPACE>(){}[0]
+    final const val UP // com.davils.klix.testing/Keys.UP|{}UP[0]
+        final fun <get-UP>(): kotlin/String // com.davils.klix.testing/Keys.UP.<get-UP>|<get-UP>(){}[0]
+}

@@ -47,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cursor control apart from colour.** `Terminal.hasCursorControl` says whether a terminal interprets ANSI control
   sequences; its default follows `hasStyles`. `TERM=dumb` switches it off, `NO_COLOR` does not, so the spinner still
   turns, without colour, and the terminal is still restored under `NO_COLOR`.
+- **`klix-testing`, a module for testing a tool.** `ScriptedTerminal` is an interactive terminal with cursor control
+  and input that types a script into the prompts of a tool, one element after the other, keeping what a prompt left
+  for the next one and ending the input when the script is used up. `screen` holds the lines it shows, from the
+  standard output and the standard error, without styles and wrapped at its columns; `output` and `errorOutput` hold
+  the raw text and `isCursorVisible` whether the cursor shows. `Keys` holds the text of Enter, Backspace, Up, Down,
+  Space, Ctrl+C and Ctrl+D. It is meant for tests and never for production.
 - **More styles.** `Style.ITALIC`, `Style.UNDERLINE`, `Style.MAGENTA` and `Style.WHITE`.
 - **Styled output.** `Style` and `RunScope.styled` write text in colours and emphasis, `RunScope.success` and
   `RunScope.warning` write a line of success or a warning, and the `error:` and `warning:` labels of klix are painted

@@ -12,14 +12,17 @@ consumer is a project initializer in the style of `npm create`, shipped later as
 | Module | Artifact | Purpose |
 |---|---|---|
 | `klix-core` | `com.davils:klix-core` | The DSL (`cli`, `CommandBuilder`, `ValueBuilder`, `ValueHandle`), `Cli` with `execute`, `help` and, on the JVM and Kotlin/Native, `main`, `Terminal`, `RunScope`, `CommandExitCodes` and `Limits`; reading the command line, resolving values, the report of problems and the help live in its `internal` package |
+| `klix-testing` | `com.davils:klix-testing` | `ScriptedTerminal`, a `Terminal` for tests that types a script into the prompts of a tool and shows what it drew as the lines of a screen, and `Keys`, the text of the keys that drive the prompts; the screen it emulates is its internal `Screen` |
 | `build-logic` | - | One convention plugin per Kreate concern, composed by `klix.kotlin-library` for a library module and `klix.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
 `klix-core` builds on `kore-core`, `knot-shutdown` and `kotlinx-coroutines-core`, all three as `api`, because
-`Converter`, `ExitCode` and suspending functions appear in its public API.
+`Converter`, `ExitCode` and suspending functions appear in its public API. `klix-testing` builds on `klix-core` as
+`api`, because `ScriptedTerminal` is a `Terminal`.
 
 The root package is `com.davils.klix.core`, the DSL lives in `com.davils.klix.core.declaration`. The Java module
 `com.davils.klix.core`, declared in `src/jvmMain/java/module-info.java`, exports both and never the `internal`
-package.
+package. `klix-testing` has the single package `com.davils.klix.testing`, the root package of its module, and the Java
+module `com.davils.klix.testing`, which exports it and requires `com.davils.klix.core` transitively.
 
 klix uses Kore wherever Kore has the building block: `Converters` and `ChoiceConverter`, `ConversionException`,
 `closestMatch`, `SafeText`, `immutableList()`, `isolated` and `attempted`, `processEnvironment`, `NameRule`,
@@ -28,11 +31,11 @@ does not offer yet is added to Kore, as `ChoiceConverter` was for 1.0.0.
 
 ## Targets
 
-`klix-core` is Kotlin Multiplatform with the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and `mingwX64`, all
-declared in `klix.platform`. The Wasm tests run under Node.js. Every host compiles the klibs of all three native
-targets, but the tests of a native target run only on a host of its operating system. The Kotlin/Native toolchain is
-resolved, verified and installed by Kreate through `kreateSettings.nativeToolchainRepository`; the compiler never
-downloads anything itself.
+`klix-core` and `klix-testing` are Kotlin Multiplatform with the targets `jvm`, `wasmJs`, `linuxX64`, `macosArm64` and
+`mingwX64`, all declared in `klix.platform`. The Wasm tests run under Node.js. Every host compiles the klibs of all
+three native targets, but the tests of a native target run only on a host of its operating system. The Kotlin/Native
+toolchain is resolved, verified and installed by Kreate through `kreateSettings.nativeToolchainRepository`; the compiler
+never downloads anything itself.
 
 - Code lives in `src/commonMain/kotlin` unless it needs a process: `Cli.main` in `Mains.kt` lives in
   `src/jvmAndNativeMain/kotlin`, the source set Kreate shares between the JVM and the native targets, because Wasm has
