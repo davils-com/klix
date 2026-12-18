@@ -21,6 +21,20 @@ import io.kotest.matchers.shouldBe
 private const val LINUX: String = "Linux"
 
 class TerminalsTest : FunSpec({
+    context("hasCursorControl") {
+        test("keeps cursor control under NO_COLOR") {
+            val environment = mapOf("NO_COLOR" to "1")
+
+            hasCursorControl(isInteractive = true, osName = LINUX, environment = environment) shouldBe true
+        }
+
+        test("shows no cursor control on a dumb terminal") {
+            val environment = mapOf("TERM" to "dumb")
+
+            hasCursorControl(isInteractive = true, osName = LINUX, environment = environment) shouldBe false
+        }
+    }
+
     context("hasStyles") {
         test("shows styles on an interactive terminal outside Windows") {
             hasStyles(isInteractive = true, osName = LINUX, environment = emptyMap()) shouldBe true

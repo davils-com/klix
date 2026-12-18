@@ -13,7 +13,11 @@ final enum class com.davils.klix.core/Style : kotlin/Enum<com.davils.klix.core/S
     enum entry CYAN // com.davils.klix.core/Style.CYAN|null[0]
     enum entry DIM // com.davils.klix.core/Style.DIM|null[0]
     enum entry GREEN // com.davils.klix.core/Style.GREEN|null[0]
+    enum entry ITALIC // com.davils.klix.core/Style.ITALIC|null[0]
+    enum entry MAGENTA // com.davils.klix.core/Style.MAGENTA|null[0]
     enum entry RED // com.davils.klix.core/Style.RED|null[0]
+    enum entry UNDERLINE // com.davils.klix.core/Style.UNDERLINE|null[0]
+    enum entry WHITE // com.davils.klix.core/Style.WHITE|null[0]
     enum entry YELLOW // com.davils.klix.core/Style.YELLOW|null[0]
 
     final val entries // com.davils.klix.core/Style.entries|#static{}entries[0]
@@ -26,6 +30,8 @@ final enum class com.davils.klix.core/Style : kotlin/Enum<com.davils.klix.core/S
 abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Terminal|null[0]
     abstract val isInteractive // com.davils.klix.core/Terminal.isInteractive|{}isInteractive[0]
         abstract fun <get-isInteractive>(): kotlin/Boolean // com.davils.klix.core/Terminal.isInteractive.<get-isInteractive>|<get-isInteractive>(){}[0]
+    open val hasCursorControl // com.davils.klix.core/Terminal.hasCursorControl|{}hasCursorControl[0]
+        open fun <get-hasCursorControl>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasCursorControl.<get-hasCursorControl>|<get-hasCursorControl>(){}[0]
     open val hasStyles // com.davils.klix.core/Terminal.hasStyles|{}hasStyles[0]
         open fun <get-hasStyles>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasStyles.<get-hasStyles>|<get-hasStyles>(){}[0]
 

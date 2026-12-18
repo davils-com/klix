@@ -17,9 +17,16 @@ package com.davils.klix.core.fixture
 
 import com.davils.klix.core.Terminal
 
+private const val DEFAULT_COLUMNS: Int = 80
+private const val DEFAULT_ROWS: Int = 24
+
 internal class RecordingTerminal(
     override val isInteractive: Boolean = false,
     override val hasStyles: Boolean = false,
+    override val hasCursorControl: Boolean = hasStyles,
+    val input: List<String> = emptyList(),
+    val columns: Int = DEFAULT_COLUMNS,
+    val rows: Int = DEFAULT_ROWS,
     private val onWriteError: (String) -> Unit = {},
 ) : Terminal {
     private val output: StringBuilder = StringBuilder()

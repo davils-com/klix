@@ -51,7 +51,11 @@ public final class com/davils/klix/core/Style : java/lang/Enum {
 	public static final field CYAN Lcom/davils/klix/core/Style;
 	public static final field DIM Lcom/davils/klix/core/Style;
 	public static final field GREEN Lcom/davils/klix/core/Style;
+	public static final field ITALIC Lcom/davils/klix/core/Style;
+	public static final field MAGENTA Lcom/davils/klix/core/Style;
 	public static final field RED Lcom/davils/klix/core/Style;
+	public static final field UNDERLINE Lcom/davils/klix/core/Style;
+	public static final field WHITE Lcom/davils/klix/core/Style;
 	public static final field YELLOW Lcom/davils/klix/core/Style;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Style;
@@ -60,6 +64,7 @@ public final class com/davils/klix/core/Style : java/lang/Enum {
 
 public abstract interface class com/davils/klix/core/Terminal {
 	public static final field Companion Lcom/davils/klix/core/Terminal$Companion;
+	public fun getHasCursorControl ()Z
 	public fun getHasStyles ()Z
 	public abstract fun isInteractive ()Z
 	public abstract fun write (Ljava/lang/String;)V

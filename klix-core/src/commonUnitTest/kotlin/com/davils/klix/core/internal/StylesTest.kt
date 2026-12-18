@@ -20,6 +20,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 private const val TEXT: String = "x"
+private val NO_COLOR_SET: Map<String, String> = mapOf("NO_COLOR" to "1")
 
 class StylesTest : FunSpec({
     context("stylesAllowed") {
@@ -28,7 +29,7 @@ class StylesTest : FunSpec({
         }
 
         test("refuses styles when NO_COLOR is set") {
-            stylesAllowed(mapOf("NO_COLOR" to "1")) shouldBe false
+            stylesAllowed(NO_COLOR_SET) shouldBe false
         }
 
         test("allows styles when NO_COLOR is empty") {
@@ -40,7 +41,23 @@ class StylesTest : FunSpec({
         }
     }
 
+    context("cursorControlAllowed") {
+        test("allows cursor control under NO_COLOR") {
+            cursorControlAllowed(NO_COLOR_SET) shouldBe true
+        }
+
+        test("refuses cursor control on a dumb terminal") {
+            cursorControlAllowed(mapOf("TERM" to "dumb")) shouldBe false
+        }
+    }
+
     context("painted") {
+        test("paints the italic, underline, magenta and white styles") {
+            val styles = listOf(Style.ITALIC, Style.UNDERLINE, Style.MAGENTA, Style.WHITE)
+
+            painted(TEXT, styles, isEnabled = true) shouldBe "\u001B[3;4;35;37mx\u001B[0m"
+        }
+
         test("wraps the text in the codes of its styles and a reset") {
             painted(TEXT, listOf(Style.BOLD, Style.GREEN), isEnabled = true) shouldBe "\u001B[1;32mx\u001B[0m"
         }

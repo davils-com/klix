@@ -21,9 +21,17 @@ import com.davils.kore.core.processEnvironment
 internal actual fun standardTerminal(): Terminal = object : Terminal {
     override val isInteractive: Boolean = System.console()?.isTerminal() == true
 
+    private val osName: String? = System.getProperty("os.name")
+
+    override val hasCursorControl: Boolean = hasCursorControl(
+        isInteractive = isInteractive,
+        osName = osName,
+        environment = processEnvironment(),
+    )
+
     override val hasStyles: Boolean = hasStyles(
         isInteractive = isInteractive,
-        osName = System.getProperty("os.name"),
+        osName = osName,
         environment = processEnvironment(),
     )
 
@@ -38,7 +46,10 @@ internal actual fun standardTerminal(): Terminal = object : Terminal {
     }
 }
 
-internal fun hasStyles(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean {
+internal fun hasCursorControl(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean {
     val isWindows = osName.orEmpty().startsWith("Windows")
-    return isInteractive && !isWindows && stylesAllowed(environment)
+    return isInteractive && !isWindows && cursorControlAllowed(environment)
 }
+
+internal fun hasStyles(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean =
+    hasCursorControl(isInteractive, osName, environment) && stylesAllowed(environment)

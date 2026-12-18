@@ -39,7 +39,7 @@ private const val CLEAR_TO_END: String = "\u001B[K"
 
 internal suspend fun <T> spinning(terminal: Terminal, label: String, interval: Duration, block: suspend () -> T): T {
     val shown = SafeText.text(value = label)
-    if (!terminal.isInteractive || !terminal.hasStyles) {
+    if (!terminal.isInteractive || !terminal.hasCursorControl) {
         terminal.writeError("$shown\n")
         return block()
     }
@@ -58,7 +58,7 @@ private suspend fun animate(terminal: Terminal, shown: String, interval: Duratio
     terminal.writeError(HIDE_CURSOR)
     var index = 0
     while (true) {
-        val frame = painted(text = SPINNER_FRAMES[index], styles = listOf(Style.CYAN), isEnabled = true)
+        val frame = painted(text = SPINNER_FRAMES[index], styles = listOf(Style.CYAN), isEnabled = terminal.hasStyles)
         terminal.writeError("\r$frame $shown$CLEAR_TO_END")
         index = (index + 1) % SPINNER_FRAMES.size
         delay(interval)

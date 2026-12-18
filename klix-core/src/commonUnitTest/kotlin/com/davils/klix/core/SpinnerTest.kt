@@ -63,6 +63,14 @@ class SpinnerTest : FunSpec({
             terminal.stderr shouldBe "Generating\n"
         }
 
+        test("turns without colour under NO_COLOR") {
+            val terminal = RecordingTerminal(isInteractive = true, hasStyles = false, hasCursorControl = true)
+
+            spinning(terminal = terminal, label = LABEL, interval = 1.hours) { ANSWER }
+
+            terminal.stderr shouldBe HIDE_CURSOR + "\r⠋ Generating\u001B[K" + ENDED
+        }
+
         test("draws a frame and clears it") {
             val terminal = styledTerminal()
 

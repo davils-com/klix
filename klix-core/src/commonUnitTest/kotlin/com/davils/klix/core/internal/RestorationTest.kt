@@ -41,6 +41,12 @@ class RestorationTest : FunSpec({
             restoredOn(RecordingTerminal(hasStyles = true)) shouldBe "\u001B[0m\u001B[?25h"
         }
 
+        test("restores a terminal with cursor control but no colour") {
+            val terminal = RecordingTerminal(hasStyles = false, hasCursorControl = true)
+
+            restoredOn(terminal) shouldBe "\u001B[0m\u001B[?25h"
+        }
+
         test("writes nothing to a terminal without styles") {
             restoredOn(RecordingTerminal()) shouldBe ""
         }

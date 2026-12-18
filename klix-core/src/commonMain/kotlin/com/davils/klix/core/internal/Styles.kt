@@ -27,8 +27,10 @@ private const val NO_COLOR: String = "NO_COLOR"
 private const val TERM: String = "TERM"
 private const val DUMB: String = "dumb"
 
+internal fun cursorControlAllowed(environment: Map<String, String>): Boolean = environment[TERM] != DUMB
+
 internal fun stylesAllowed(environment: Map<String, String>): Boolean =
-    environment[NO_COLOR].isNullOrEmpty() && environment[TERM] != DUMB
+    cursorControlAllowed(environment) && environment[NO_COLOR].isNullOrEmpty()
 
 internal fun painted(text: String, styles: List<Style>, isEnabled: Boolean): String {
     if (!isEnabled || styles.isEmpty()) return text

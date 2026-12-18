@@ -25,7 +25,7 @@ internal fun Shutdown.restoring(terminal: Terminal): ShutdownRegistration = regi
     announce {
         task(RESTORATION_TASK) {
             action {
-                if (terminal.hasStyles) terminal.writeError(RESET + SHOW_CURSOR)
+                if (terminal.hasCursorControl) terminal.writeError(RESET + SHOW_CURSOR)
             }
         }
     }

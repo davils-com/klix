@@ -76,9 +76,11 @@ public class RunScope internal constructor(
      * Returns [text] in [styles], for [Terminal.write] or [Terminal.writeError].
      *
      * The text is escaped, so it may contain text from the input, and shortened to 1,024 characters, kore's
-     * `Limits.MAX_MESSAGE_LENGTH`. It is wrapped in the codes of [styles] and a reset only when [terminal] supports
-     * styles; otherwise it is returned plain. Its result is meant for [Terminal.write] and [Terminal.writeError]: [success],
-     * [warning] and [fail] escape their message themselves and would show the codes of a style as text.
+     * `Limits.MAX_MESSAGE_LENGTH`. A line break in it is escaped too, so one call makes one line, and the result of
+     * [styled] passed to [styled] again shows its codes as text. It is wrapped in the codes of [styles] and a reset
+     * only when [terminal] supports styles; otherwise it is returned plain. Its result is meant for [Terminal.write]
+     * and [Terminal.writeError]: [success], [warning] and [fail] escape their message themselves and would show the
+     * codes of a style as text.
      *
      * @param text the text.
      * @param styles the styles of the text, applied together; none for plain text.
@@ -120,11 +122,14 @@ public class RunScope internal constructor(
     /**
      * Runs [block] while a spinner turns before [label] on the standard error, and returns what [block] returns.
      *
-     * The spinner turns only when [terminal] is interactive and has styles; it hides the cursor while it turns, and
-     * clears its line and shows the cursor again when [block] returns, throws or is cancelled. On every other terminal
-     * the label is written once as a line, so a build log still names the work. It turns in a coroutine of the caller
-     * and only while [block] suspends: work that blocks a thread belongs in `withContext(Dispatchers.IO)`. The label is
-     * escaped and shortened as for [styled], to kore's `Limits.MAX_DISPLAY_LENGTH` of 256 characters.
+     * The spinner turns only when [terminal] is interactive and has cursor control, painted cyan when it has styles
+     * as well; it hides the cursor while it turns, and clears its line and shows the cursor again when [block]
+     * returns, throws or is cancelled. On every other terminal the label is written once as a line, so a build log
+     * still names the work. It turns in a coroutine of the caller and only while [block] suspends: work that blocks a
+     * thread belongs in `withContext(Dispatchers.IO)`. The label is escaped and shortened to 256 characters, kore's
+     * `Limits.MAX_DISPLAY_LENGTH`.
+     *
+     * What [block] writes to the terminal lands on the line of the spinner; write after [block] returns.
      *
      * What [block] throws is thrown on, so [fail] inside it ends the command as anywhere else.
      *

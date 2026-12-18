@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 1.1.0 - 2026-12-17
 
+### Changed
+
+- **A native tool that Ctrl+C ends exits with 130.** `Cli.main` restores the terminal first and then ends the process
+  with exit code 130, instead of letting it die by SIGINT.
+
 ### Added
 
+- **Cursor control apart from colour.** `Terminal.hasCursorControl` says whether a terminal interprets ANSI control
+  sequences; its default follows `hasStyles`. `TERM=dumb` switches it off, `NO_COLOR` does not, so the spinner still
+  turns, without colour, and the terminal is still restored under `NO_COLOR`.
+- **More styles.** `Style.ITALIC`, `Style.UNDERLINE`, `Style.MAGENTA` and `Style.WHITE`.
 - **Styled output.** `Style` and `RunScope.styled` write text in colours and emphasis, `RunScope.success` and
   `RunScope.warning` write a line of success or a warning, and the `error:` and `warning:` labels of klix are painted
   as well. A terminal declares through `Terminal.hasStyles` whether it shows styles; the default is `false`, so

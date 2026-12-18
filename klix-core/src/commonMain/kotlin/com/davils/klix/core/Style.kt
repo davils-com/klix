@@ -38,6 +38,20 @@ public enum class Style(internal val code: Int) {
     DIM(code = 2),
 
     /**
+     * Italic text.
+     *
+     * @since 1.1.0
+     */
+    ITALIC(code = 3),
+
+    /**
+     * Underlined text.
+     *
+     * @since 1.1.0
+     */
+    UNDERLINE(code = 4),
+
+    /**
      * Red text.
      *
      * @since 1.1.0
@@ -66,9 +80,23 @@ public enum class Style(internal val code: Int) {
     BLUE(code = 34),
 
     /**
+     * Magenta text.
+     *
+     * @since 1.1.0
+     */
+    MAGENTA(code = 35),
+
+    /**
      * Cyan text.
      *
      * @since 1.1.0
      */
     CYAN(code = 36),
+
+    /**
+     * White text.
+     *
+     * @since 1.1.0
+     */
+    WHITE(code = 37),
 }

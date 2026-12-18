@@ -35,14 +35,26 @@ public interface Terminal {
     public val isInteractive: Boolean
 
     /**
-     * Whether this terminal shows ANSI styles, such as colours, and lets klix hide and show its cursor.
+     * Whether this terminal shows ANSI styles, such as colours.
      *
-     * klix writes a style or a cursor sequence only when it holds. It is `false` unless an implementation overrides
-     * it, which a terminal that does not show ANSI styles never does.
+     * klix writes a style only when it holds. It is `false` unless an implementation overrides it, which a terminal
+     * that does not show ANSI styles never does. `NO_COLOR` switches it off, and a terminal that has it has
+     * [hasCursorControl] as well.
      *
      * @since 1.1.0
      */
     public val hasStyles: Boolean get() = false
+
+    /**
+     * Whether this terminal interprets ANSI control sequences, so that klix may move its cursor and redraw lines.
+     *
+     * klix hides the cursor, clears a line or redraws only when it holds. Its default follows [hasStyles]. `TERM=dumb`
+     * switches it off, and `NO_COLOR` does not, because the variable asks for no colour and not for a terminal
+     * that cannot redraw.
+     *
+     * @since 1.1.0
+     */
+    public val hasCursorControl: Boolean get() = hasStyles
 
     /**
      * Writes [text] to the standard output, as given.
@@ -88,10 +100,11 @@ public interface Terminal {
          * and `process.stderr` under Node.js, through the console otherwise, and it is never interactive, so a
          * command behaves there as on a build server.
          *
-         * It has styles when `NO_COLOR` is unset or empty, `TERM` is not `dumb` and the output reaches a terminal: on
-         * the JVM when the process has a terminal, except on Windows, where it has none yet; on Linux and macOS when
-         * the standard output and the standard error are terminals; on Windows when virtual terminal processing could
-         * be switched on for both consoles, a mode that stays on after the process ends. On WebAssembly it has none.
+         * It has cursor control when `TERM` is not `dumb` and the output reaches a terminal: on the JVM when the
+         * process has a terminal, except on Windows, where it has none yet; on Linux and macOS when the standard
+         * output and the standard error are terminals; on Windows when virtual terminal processing could be switched
+         * on for both consoles, a mode that stays on after the process ends. It has styles when it has cursor
+         * control and `NO_COLOR` is unset or empty. On WebAssembly it has neither.
          *
          * @return the terminal of the running process.
          * @since 1.0.0

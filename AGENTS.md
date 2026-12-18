@@ -44,12 +44,13 @@ downloads anything itself.
   Windows console: there `src/mingwMain/kotlin` writes UTF-16 with `WriteConsoleW`, so the text does not depend on the
   code page of the console. `writeStandardOutput` and `writeStandardError` in `StandardStreams.kt` of `nativeMain`
   are the `expect` for it, with their `actual` in `src/linuxMain`, `src/macosMain` and `src/mingwMain`.
-- The standard terminal shows styles only when `NO_COLOR` is unset or empty, `TERM` is not `dumb` and the target
-  agrees: on the JVM when the process has a terminal and does not run on Windows, which needs FFM; on Linux and macOS
-  when the standard output and the standard error are terminals; on Windows when `enableStyles` in
-  `src/mingwMain/kotlin` could switch on virtual terminal processing for both, a mode that stays on after the process,
-  as cmd and PowerShell leave it. `enableStyles` in `StandardStreams.kt` of `nativeMain` is its `expect`. The
-  environment is checked first, so a tool with `NO_COLOR` never changes the mode of a console.
+- The standard terminal has cursor control, which lets klix hide the cursor and redraw lines, when `TERM` is not
+  `dumb` and the target agrees, and shows colours on top of it when `NO_COLOR` is unset or empty. The target agrees: on
+  the JVM when the process has a terminal and does not run on Windows, which needs FFM; on Linux and macOS when the
+  standard output and the standard error are terminals; on Windows when `enableStyles` in `src/mingwMain/kotlin` could
+  switch on virtual terminal processing for both, a mode that stays on after the process, as cmd and PowerShell leave
+  it. `enableStyles` in `StandardStreams.kt` of `nativeMain` is its `expect`. The environment is checked first, so a
+  tool with `TERM=dumb` never changes the mode of a console; `NO_COLOR` does change it, for cursor control.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.
 - JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level

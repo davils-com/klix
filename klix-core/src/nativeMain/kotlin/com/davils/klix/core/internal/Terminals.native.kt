@@ -28,7 +28,11 @@ import platform.posix.stdout
 internal actual fun standardTerminal(): Terminal = object : Terminal {
     override val isInteractive: Boolean = isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0
 
-    override val hasStyles: Boolean = stylesAllowed(processEnvironment()) && enableStyles()
+    private val environment: Map<String, String> = processEnvironment()
+
+    override val hasCursorControl: Boolean = cursorControlAllowed(environment) && enableStyles()
+
+    override val hasStyles: Boolean = hasCursorControl && stylesAllowed(environment)
 
     override fun write(text: String) {
         writeStandardOutput(text)
