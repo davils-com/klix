@@ -66,10 +66,10 @@ internal class KeyDecoder {
                 break
             }
             val key = keyOf(input.substring(startIndex = index, endIndex = end))
-            key?.let { appendTo(keys, text, it) }
+            key?.let { decoded -> appendTo(keys = keys, text = text, key = decoded) }
             index = end
         }
-        flushText(keys, text)
+        flushText(keys = keys, text = text)
         return keys
     }
 }
@@ -79,7 +79,7 @@ private fun appendTo(keys: MutableList<Key>, text: StringBuilder, key: Key) {
         text.append(key.text)
         return
     }
-    flushText(keys, text)
+    flushText(keys = keys, text = text)
     keys.add(key)
 }
 

@@ -41,7 +41,9 @@ private fun unfinishedStart(bytes: ByteArray): Int {
     val searched = bytes.size.coerceAtMost(MAX_UNFINISHED_BYTES)
     for (back in 1..searched) {
         val value = bytes[bytes.size - back].toInt() and BYTE_MASK
-        if (!isContinuation(value)) return startIfUnfinished(bytes.size, back, sequenceLength(value))
+        if (!isContinuation(value)) {
+            return startIfUnfinished(size = bytes.size, back = back, length = sequenceLength(value))
+        }
     }
     return bytes.size
 }
