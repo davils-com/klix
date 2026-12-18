@@ -66,6 +66,7 @@ public abstract interface class com/davils/klix/core/Terminal {
 	public static final field Companion Lcom/davils/klix/core/Terminal$Companion;
 	public fun getColumns ()I
 	public fun getHasCursorControl ()Z
+	public fun getHasInput ()Z
 	public fun getHasStyles ()Z
 	public fun getRows ()I
 	public abstract fun isInteractive ()Z

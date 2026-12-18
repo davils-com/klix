@@ -28,6 +28,8 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
 
     override val hasStyles: Boolean = false
 
+    override val hasInput: Boolean = false
+
     override fun write(text: String) {
         writeOutput(text)
     }

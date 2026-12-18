@@ -81,6 +81,17 @@ public interface Terminal {
     public val rows: Int get() = DEFAULT_ROWS
 
     /**
+     * Whether [readingInput] can hand out what the user types on this terminal.
+     *
+     * klix reads input only when it holds, and a terminal without it is one where klix does not prompt, so a prompt
+     * takes its non-interactive answer. It is `false` unless an implementation overrides it, so a terminal that does
+     * not override [readingInput] reports no input, even when it is interactive.
+     *
+     * @since 1.1.0
+     */
+    public val hasInput: Boolean get() = false
+
+    /**
      * Runs [block] with the text the user types, read in raw mode.
      *
      * Raw mode holds only for [block]: the terminal passes every key on as it is typed and echoes nothing in the
@@ -89,7 +100,8 @@ public interface Terminal {
      * input delivers. The flow reads on the thread of the caller and blocks it for at most 50 ms between two checks for
      * cancellation.
      *
-     * Unless an implementation overrides it, it throws an [IllegalStateException].
+     * It is meant to be called only when [hasInput] holds. Unless an implementation overrides it, it throws an
+     * [IllegalStateException].
      *
      * @param T the type [block] returns.
      * @param block receives the typed chunks and runs while raw mode holds.
@@ -155,9 +167,12 @@ public interface Terminal {
          * `kernel32` on Windows, and only when the tool grants klix native access: with
          * `--enable-native-access=com.davils.klix.core` on the module path, `--enable-native-access=ALL-UNNAMED` on
          * the class path or `Enable-Native-Access: ALL-UNNAMED` in the manifest of a JAR started with `java -jar`.
-         * Without the grant, or on any other system, it never calls native code and the JVM never warns: it reads no
-         * input, so [readingInput] throws an [IllegalStateException] and a prompt takes its non-interactive answer,
-         * its size is the default, and on Windows it has no cursor control and no styles.
+         * Without the grant, or on any other system, it never calls native code and the JVM never warns: it has no
+         * input, so [hasInput] is `false` and klix does not prompt on it, its size is the default, and on Windows it
+         * has no cursor control and no styles.
+         *
+         * It has input when it is interactive: on Kotlin/Native always then, on the JVM only with the grant on one of
+         * these systems, and on WebAssembly never.
          *
          * @return the terminal of the running process.
          * @since 1.0.0

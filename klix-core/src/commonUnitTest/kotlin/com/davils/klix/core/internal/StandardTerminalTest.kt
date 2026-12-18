@@ -88,6 +88,14 @@ class StandardTerminalTest : FunSpec({
         }
     }
 
+    context("input of a standard terminal") {
+        test("reads input when its device does") {
+            val terminals = listOf(true, false).map { hasInput -> StandardTerminal(FakeDevice(hasInput = hasInput)) }
+
+            terminals.map { terminal -> terminal.hasInput } shouldBe listOf(true, false)
+        }
+    }
+
     context("the size of a standard terminal") {
         test("reports the size of the device") {
             val terminal = StandardTerminal(FakeDevice(size = WindowSize(columns = WIDE, rows = TALL)))

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Raw input and the size of a terminal.** `Terminal.readingInput { }` hands the text the user types, chunk by
   chunk, to its block while the terminal is in raw mode, and leaves raw mode however the block ends. `Terminal.columns`
   and `Terminal.rows` report the size, 80 x 24 by default. A terminal of 1.0.0 stays valid: it reads no input.
+- **Whether a terminal reads input.** `Terminal.hasInput` says whether `readingInput` can hand out what the user
+  types; klix reads input only when it holds. It is `false` unless a terminal overrides it, so a terminal of 1.0.0
+  reports no input. The standard terminal has input when it is interactive, on the JVM only with native access on
+  Linux on x86_64 or aarch64, macOS or Windows, and never on WebAssembly.
 - **Raw input and styles on the JVM through FFM.** On the JVM the standard terminal switches to raw mode, reads the
   input and reports its size through the foreign function API of the JDK: termios on Linux on x86_64 and aarch64 and
   on macOS, the console API of `kernel32` on Windows, where it now shows styles too. It does so only when the tool

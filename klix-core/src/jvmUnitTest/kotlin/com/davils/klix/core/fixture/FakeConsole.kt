@@ -22,7 +22,8 @@ import kotlin.time.Duration
 private const val COLUMNS: Int = 100
 private const val ROWS: Int = 40
 
-internal class FakeConsole(private val isVirtualTerminal: Boolean = true) : Console {
+internal class FakeConsole(private val isVirtualTerminal: Boolean = true, override val hasInput: Boolean = true) :
+    Console {
     private val recordedCalls: MutableList<String> = mutableListOf()
 
     val calls: List<String> get() = recordedCalls

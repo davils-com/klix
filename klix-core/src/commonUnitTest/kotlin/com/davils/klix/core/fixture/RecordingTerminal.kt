@@ -26,6 +26,7 @@ internal class RecordingTerminal(
     override val isInteractive: Boolean = false,
     override val hasStyles: Boolean = false,
     override val hasCursorControl: Boolean = hasStyles,
+    override val hasInput: Boolean = false,
     private val input: List<String> = emptyList(),
     override val columns: Int = DEFAULT_COLUMNS,
     override val rows: Int = DEFAULT_ROWS,

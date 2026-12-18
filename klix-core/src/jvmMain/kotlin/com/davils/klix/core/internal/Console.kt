@@ -18,6 +18,8 @@ package com.davils.klix.core.internal
 import kotlin.time.Duration
 
 internal interface Console {
+    val hasInput: Boolean
+
     fun enableVirtualTerminal(): Boolean
 
     fun enterRawMode(): Boolean

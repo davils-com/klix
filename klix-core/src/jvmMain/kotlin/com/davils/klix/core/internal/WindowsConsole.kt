@@ -84,6 +84,8 @@ internal class WindowsConsole(
 ) : Console {
     private val savedMode: AtomicReference<Int?> = AtomicReference(null)
 
+    override val hasInput: Boolean = true
+
     override fun enableVirtualTerminal(): Boolean = outputs.all(::enableVirtualTerminalOf)
 
     override fun enterRawMode(): Boolean {

@@ -157,8 +157,9 @@ java --enable-native-access=ALL-UNNAMED -cp 'libs/*' your.tool.MainKt           
 ```
 
 An executable JAR started with `java -jar` can declare `Enable-Native-Access: ALL-UNNAMED` in its manifest instead.
-Without the grant klix never calls native code, so the JVM never warns: the standard terminal reads no input, so a
-prompt takes its non-interactive answer, it reports the default size of 80 x 24, and on Windows it shows no styles.
+Without the grant klix never calls native code, so the JVM never warns: the standard terminal has no input
+(`Terminal.hasInput` is `false`), so klix does not prompt on it and prompts take their non-interactive answer; it
+reports the default size of 80 x 24, and on Windows it shows no styles.
 Raw input on the JVM covers Linux on x86_64 and aarch64, macOS and Windows; on any other system the terminal reads no
 input and reports the default size.
 

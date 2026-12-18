@@ -27,6 +27,7 @@ internal class FakeDevice(
     private val isInputEnding: Boolean = true,
     private val size: WindowSize? = null,
     override val isInteractive: Boolean = true,
+    override val hasInput: Boolean = isInteractive,
     override val hasCursorControl: Boolean = true,
     override val hasStyles: Boolean = hasCursorControl,
 ) : TerminalDevice {

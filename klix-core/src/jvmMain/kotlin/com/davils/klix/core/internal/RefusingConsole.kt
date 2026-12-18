@@ -20,6 +20,8 @@ import kotlin.time.Duration
 private const val END_OF_INPUT: String = "\u0004"
 
 internal class RefusingConsole(private val isVirtualTerminal: Boolean) : Console {
+    override val hasInput: Boolean = false
+
     override fun enableVirtualTerminal(): Boolean = isVirtualTerminal
 
     override fun enterRawMode(): Boolean = false

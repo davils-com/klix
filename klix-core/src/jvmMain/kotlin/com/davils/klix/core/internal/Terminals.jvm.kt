@@ -54,6 +54,8 @@ internal fun deviceOf(
 
     override val hasStyles: Boolean by lazy { hasCursorControl && stylesAllowed(environment) }
 
+    override val hasInput: Boolean by lazy { isInteractive && backend.value.hasInput }
+
     override fun write(text: String) {
         System.out.print(text)
         System.out.flush()

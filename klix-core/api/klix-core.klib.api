@@ -34,6 +34,8 @@ abstract interface com.davils.klix.core/Terminal { // com.davils.klix.core/Termi
         open fun <get-columns>(): kotlin/Int // com.davils.klix.core/Terminal.columns.<get-columns>|<get-columns>(){}[0]
     open val hasCursorControl // com.davils.klix.core/Terminal.hasCursorControl|{}hasCursorControl[0]
         open fun <get-hasCursorControl>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasCursorControl.<get-hasCursorControl>|<get-hasCursorControl>(){}[0]
+    open val hasInput // com.davils.klix.core/Terminal.hasInput|{}hasInput[0]
+        open fun <get-hasInput>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasInput.<get-hasInput>|<get-hasInput>(){}[0]
     open val hasStyles // com.davils.klix.core/Terminal.hasStyles|{}hasStyles[0]
         open fun <get-hasStyles>(): kotlin/Boolean // com.davils.klix.core/Terminal.hasStyles.<get-hasStyles>|<get-hasStyles>(){}[0]
     open val rows // com.davils.klix.core/Terminal.rows|{}rows[0]

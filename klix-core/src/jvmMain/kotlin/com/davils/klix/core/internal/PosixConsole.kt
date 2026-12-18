@@ -62,6 +62,8 @@ internal class PosixConsole(
     private val savedMode: AtomicReference<ByteArray?> = AtomicReference(null)
     private val decoder: Utf8Decoder = Utf8Decoder()
 
+    override val hasInput: Boolean = true
+
     override fun enableVirtualTerminal(): Boolean = true
 
     override fun enterRawMode(): Boolean {

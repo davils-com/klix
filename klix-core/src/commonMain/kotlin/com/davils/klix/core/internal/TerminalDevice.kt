@@ -21,6 +21,7 @@ internal interface TerminalDevice {
     val isInteractive: Boolean
     val hasCursorControl: Boolean
     val hasStyles: Boolean
+    val hasInput: Boolean
 
     fun write(text: String)
 

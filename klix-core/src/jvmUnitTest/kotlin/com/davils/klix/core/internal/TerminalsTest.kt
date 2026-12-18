@@ -96,6 +96,43 @@ class TerminalsTest : FunSpec({
         }
     }
 
+    context("hasInput") {
+        test("reads no input without native access, while it keeps cursor control on Linux") {
+            val device = deviceOf(isInteractive = true, environment = emptyMap()) {
+                consoleOf(osName = LINUX, osArch = AMD64, isNativeAccessEnabled = false, functionsOf = ::noFunctions)
+            }
+
+            listOf(device.hasInput, device.hasCursorControl) shouldBe listOf(false, true)
+        }
+
+        test("reads input on a terminal with native access, touching no foreign function to tell") {
+            val functions = FakeFunctions()
+            val device = deviceOf(isInteractive = true, environment = emptyMap()) {
+                consoleOf(osName = LINUX, osArch = AMD64, isNativeAccessEnabled = true) { functions }
+            }
+
+            device.hasInput shouldBe true
+            functions.calls shouldBe emptyList()
+        }
+
+        test("reads no input on a system without raw input") {
+            val device = deviceOf(isInteractive = true, environment = emptyMap()) {
+                consoleOf(osName = "FreeBSD", osArch = AMD64, isNativeAccessEnabled = true, functionsOf = ::noFunctions)
+            }
+
+            device.hasInput shouldBe false
+        }
+
+        test("reads no input without a terminal and leaves the console alone") {
+            val created = mutableListOf<Console>()
+
+            val device = deviceOf(isInteractive = false, environment = emptyMap()) { FakeConsole().also(created::add) }
+
+            device.hasInput shouldBe false
+            created shouldBe emptyList()
+        }
+    }
+
     context("raw input") {
         test("creates no console to leave raw mode") {
             val created = mutableListOf<Console>()

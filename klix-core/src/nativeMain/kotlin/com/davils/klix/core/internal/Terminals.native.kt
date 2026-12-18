@@ -39,6 +39,8 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
 
     override val hasStyles: Boolean = hasCursorControl && stylesAllowed(environment)
 
+    override val hasInput: Boolean = isInteractive
+
     private val savedMode: AtomicReference<ByteArray?> = AtomicReference(null)
 
     private val decoder: Utf8Decoder = Utf8Decoder()

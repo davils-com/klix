@@ -25,6 +25,8 @@ internal class StandardTerminal(private val device: TerminalDevice) : Terminal {
 
     override val hasStyles: Boolean get() = device.hasStyles
 
+    override val hasInput: Boolean get() = device.hasInput
+
     override val columns: Int get() = (device.windowSize()?.columns ?: super.columns).coerceAtLeast(1)
 
     override val rows: Int get() = (device.windowSize()?.rows ?: super.rows).coerceAtLeast(1)

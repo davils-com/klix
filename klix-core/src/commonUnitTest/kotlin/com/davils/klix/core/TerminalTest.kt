@@ -57,6 +57,20 @@ class TerminalTest : FunSpec({
             shouldThrow<IllegalStateException> { legacy.readingInput { } }
         }
 
+        test("reports no input, even when it is interactive and shows styles") {
+            val styled = object : Terminal {
+                override val isInteractive: Boolean = true
+
+                override val hasStyles: Boolean = true
+
+                override fun write(text: String) = Unit
+
+                override fun writeError(text: String) = Unit
+            }
+
+            listOf(legacy.hasInput, styled.hasInput) shouldBe listOf(false, false)
+        }
+
         test("is 80 columns wide and 24 rows high") {
             legacy.columns shouldBe DEFAULT_COLUMNS
             legacy.rows shouldBe DEFAULT_ROWS
