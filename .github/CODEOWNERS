@@ -5,6 +5,7 @@
 /build-logic/                 @davils-com/maintainers
 /gradle/                      @davils-com/maintainers
 /klix-core/api/               @davils-com/maintainers
+/klix-testing/api/            @davils-com/maintainers
 
 # Anything that decides what CI trusts or what leaves the build.
 /.github/workflows/           @davils-com/maintainers

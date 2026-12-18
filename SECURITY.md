@@ -6,7 +6,8 @@ Security fixes are released for the latest minor version of the current major re
 
 | Version | Supported |
 |---------|-----------|
-| 1.0.x   | Yes       |
+| 1.1.x   | Yes       |
+| 1.0.x   | No        |
 
 ## Reporting a Vulnerability
 
@@ -40,6 +41,10 @@ The following are **in scope**:
   terminal,
 - a value declared `sensitive()` that appears anywhere klix writes: in an error, as the reason of its converter, as a
   suggestion or as a default in the help,
+- a secret typed into `RunScope.secret` or into the question of a sensitive value that klix writes in any form: its
+  characters, its length or its default, while it is typed, in the line that sums up the answer or in an error,
+- a terminal that klix leaves in raw mode or with a hidden cursor after `Cli.main` ends, whether the command ends on
+  its own, by Ctrl+C or the end of the input inside a prompt, or by an interrupt or a termination signal,
 - the message of an exception that an action throws, written by klix,
 - a converter or an action whose exception escapes `execute`, other than the cancellation of the calling coroutine
   and the failures of the platform that Kore's `isolated` and `attempted` pass on,
@@ -53,23 +58,34 @@ The following are **not** vulnerabilities in klix:
 - a sensitive value given on the command line: other users of the machine can see the arguments of a process, so klix
   warns when the option also reads an environment variable, but it cannot hide the value,
 - a `VirtualMachineError` or an `InterruptedException` that a converter or an action throws and that reaches the
-  caller: as everywhere Kore's `isolated` and `attempted` contain foreign code, these are not contained.
+  caller: as everywhere Kore's `isolated` and `attempted` contain foreign code, these are not contained,
+- a terminal left in raw mode by a process killed with `SIGKILL`, which runs no code before it ends; `stty sane`
+  repairs the terminal on Linux and macOS,
+- a secret that stays in the memory of the process: klix returns it as a `String`, which it cannot wipe.
 
 ## Known Limitations
 
 - `Terminal.standard()` writes the text klix gives it as it is. On the JVM it is interactive when the process has a
   console that is a terminal, on Kotlin/Native when the standard input and the standard output are both terminals; on
   Wasm it is never interactive. It shows styles only on a terminal and never when `NO_COLOR` is set. Every text in a
-  style is escaped first, so the input cannot write escape sequences of its own. Raw mode and prompts are not part of
-  1.1.0.
+  style is escaped first, so the input cannot write escape sequences of its own.
+- klix prompts only when the terminal is interactive, has cursor control and reads input, and no flag declared with
+  `skipsPrompts()` is `true`; otherwise a prompt takes its non-interactive answer without reading anything. A prompt
+  switches the terminal to raw mode, where nothing is echoed and Ctrl+C is a key, and leaves it however the prompt
+  ends. Every text a prompt shows, the answers included, is escaped, and a secret is never echoed: neither its
+  characters nor its length appear while it is typed, and the line that sums up the answer shows `****`. Typed input
+  is capped at `Limits.MAX_ARGUMENT_LENGTH` characters.
 - On the JVM, raw mode, the input and the size of the terminal, and on Windows cursor control, call the C library or
   `kernel32` through the foreign function API of the JDK, and only when the tool grants klix native access with
   `--enable-native-access=com.davils.klix.core` on the module path, `ALL-UNNAMED` on the class path or
   `Enable-Native-Access: ALL-UNNAMED` in the manifest of an executable JAR. On the class path that grant covers every
-  other library of the tool as well. Without it klix calls no native code and reads no input.
+  other library of the tool as well; on the module path it covers klix alone. `--illegal-native-access=allow` is no
+  grant. Without one klix calls no native code, reads no input and never prompts. The layout of termios is known for
+  Linux on x86_64 and aarch64 and for macOS; on any other system klix calls no native code either.
 - `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`. While the command runs it installs a
-  shutdown of knot that restores the terminal when an interrupt ends the process; a tool that calls `Cli.execute`
-  itself handles its signals and the restoration of the terminal on its own.
+  shutdown of knot that restores the terminal when an interrupt or a termination signal ends the process: it leaves
+  raw mode, resets the style and shows the cursor. A tool that calls `Cli.execute` itself handles its signals and the
+  restoration of the terminal on its own; raw mode still ends with each prompt that ends inside `execute`.
 - `@DavilsInternal` is a compile-time opt-in, not an access boundary. Kotlin `internal` is public in JVM bytecode:
   Java code and reflection reach internal declarations through their mangled names. On the module path the
   `module-info` exports only packages with public API; on the class path every class is reachable.

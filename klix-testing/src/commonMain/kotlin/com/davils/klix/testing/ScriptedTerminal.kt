@@ -37,7 +37,10 @@ private const val DEFAULT_ROWS: Int = 24
  *
  * Every element of the script is handed to the tool as one chunk of input, in the order given. A prompt takes chunks
  * until it is answered, and the chunks it did not take stay for the next prompt; when the script is used up, the input
- * ends, which cancels a prompt that is still asking. [Keys] holds the text of the keys that drive the prompts.
+ * ends, which cancels a prompt that is still asking. A chunk belongs to one prompt: the keys after the one that answers
+ * it in the same chunk are dropped, as on a real terminal, so the keys of the next answer go into elements of their
+ * own: after `"demo", Keys.ENTER, Keys.DOWN, Keys.ENTER` the selection that follows the text prompt moves down, after
+ * `"demo" + Keys.ENTER + Keys.DOWN, Keys.ENTER` it does not. [Keys] holds the text of the keys that drive the prompts.
  *
  * [screen] interprets only the control sequences that klix writes, which is enough for the output of klix and not for
  * that of an arbitrary program. It is not safe for use by several threads at once.

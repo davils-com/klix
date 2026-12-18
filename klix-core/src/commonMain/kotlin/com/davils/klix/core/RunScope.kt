@@ -166,9 +166,13 @@ public class RunScope internal constructor(
      * only when the command must not go on where nobody can answer, such as in CI.
      *
      * An empty answer is refused with the hint `enter a value`, and the user types again. The answer is at most
-     * [Limits.MAX_ARGUMENT_LENGTH] characters long. The question, the default and the answer are escaped before they
-     * are shown. The prompt is drawn on the standard output; Ctrl+C or the end of the input cancels it and ends the
-     * command with [CommandExitCodes.CANCELLED], 130.
+     * [Limits.MAX_ARGUMENT_LENGTH] characters long; what is typed beyond that is dropped. The question, the default
+     * and the answer are escaped before they are shown. The prompt is drawn on the standard output; Ctrl+C or the end
+     * of the input cancels it and ends the command with [CommandExitCodes.CANCELLED], 130.
+     *
+     * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
+     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
+     * as where nobody can answer.
      *
      * @param question the question, a single line, such as `Project name`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -185,8 +189,13 @@ public class RunScope internal constructor(
      * It asks and answers with [default] as [ask] does and refuses an empty answer the same way. The secret is never
      * shown: not while it is typed, where neither its characters nor its length appear, not in the line that
      * summarizes the answer, where it is masked as `****`, and not in an error. [default] is never shown either.
-     * The prompt is drawn on the standard output; Ctrl+C or the end of the input cancels it and ends the command
-     * with [CommandExitCodes.CANCELLED], 130.
+     * The secret is at most [Limits.MAX_ARGUMENT_LENGTH] characters long; what is typed beyond that is dropped. The
+     * prompt is drawn on the standard output; Ctrl+C or the end of the input cancels it and ends the command with
+     * [CommandExitCodes.CANCELLED], 130.
+     *
+     * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
+     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
+     * as where nobody can answer.
      *
      * @param question the question, a single line, such as `Access token`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -204,6 +213,10 @@ public class RunScope internal constructor(
      * on the standard output; Ctrl+C or the end of the input cancels it and ends the command with
      * [CommandExitCodes.CANCELLED], 130.
      *
+     * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
+     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
+     * as where nobody can answer.
+     *
      * @param question the question, a single line, such as `Create the project?`.
      * @param default the answer to Enter and the answer where nobody can answer.
      * @return `true` for yes, `false` for no.
@@ -220,6 +233,10 @@ public class RunScope internal constructor(
      * [default] is `null`. The question and the choices are escaped before they are shown. The prompt is drawn on
      * the standard output; Ctrl+C or the end of the input cancels it and ends the command with
      * [CommandExitCodes.CANCELLED], 130.
+     *
+     * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
+     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
+     * as where nobody can answer.
      *
      * @param question the question, a single line, such as `Template`.
      * @param choices the choices, in the order they are shown; at least one.
@@ -246,6 +263,10 @@ public class RunScope internal constructor(
      * without writing anything. The question and the choices are escaped before they are shown. The prompt is drawn
      * on the standard output; Ctrl+C or the end of the input cancels it and ends the command with
      * [CommandExitCodes.CANCELLED], 130.
+     *
+     * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
+     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
+     * as where nobody can answer.
      *
      * @param question the question, a single line, such as `Features`.
      * @param choices the choices, in the order they are shown; at least one.

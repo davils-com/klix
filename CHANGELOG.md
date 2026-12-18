@@ -51,8 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and input that types a script into the prompts of a tool, one element after the other, keeping what a prompt left
   for the next one and ending the input when the script is used up. `screen` holds the lines it shows, from the
   standard output and the standard error, without styles and wrapped at its columns; `output` and `errorOutput` hold
-  the raw text and `isCursorVisible` whether the cursor shows. `Keys` holds the text of Enter, Backspace, Up, Down,
-  Space, Ctrl+C and Ctrl+D. It is meant for tests and never for production.
+  the raw text and `isCursorVisible` whether the cursor shows. An element of the script is one read of the terminal,
+  so the keys after an answer in the same element are dropped, as on a real terminal. `Keys` holds the text of Enter,
+  Backspace, Up, Down, Space, Ctrl+C and Ctrl+D. It is meant for tests and never for production.
 - **More styles.** `Style.ITALIC`, `Style.UNDERLINE`, `Style.MAGENTA` and `Style.WHITE`.
 - **Styled output.** `Style` and `RunScope.styled` write text in colours and emphasis, `RunScope.success` and
   `RunScope.warning` write a line of success or a warning, and the `error:` and `warning:` labels of klix are painted
@@ -63,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the cursor meanwhile and clears its line and shows the cursor again however the block ends. Without a terminal it
   writes its label once.
 - **The terminal restored on an interrupt.** `Cli.main` installs a shutdown of knot for the duration of the command;
-  when Ctrl+C or a termination signal ends the process, it resets the style and shows the cursor first.
+  when Ctrl+C or a termination signal ends the process, it leaves raw mode, resets the style and shows the cursor
+  first.
 
 ## 1.0.0 - 2026-12-16
 

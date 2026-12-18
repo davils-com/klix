@@ -55,16 +55,30 @@ never downloads anything itself.
   both, a mode that stays on after the process, as cmd and PowerShell leave it. `enableStyles` in `StandardStreams.kt`
   of `nativeMain` is its `expect`. The environment is checked first, so a tool with `TERM=dumb` never changes the mode
   of a console; `NO_COLOR` does change it, for cursor control.
+- On the native targets raw mode, the input and the size of the terminal sit behind `enterStandardRawMode`,
+  `leaveStandardRawMode`, `readStandardInput` and `standardWindowSize` in `RawModes.kt` of `nativeMain`. Their
+  `actual` in `src/linuxMain` and `src/macosMain`, with the same text in both because `tcflag_t` and `nfds_t` differ in
+  width, uses termios, `poll` and `ioctl` with `TIOCGWINSZ`; the one in `src/mingwMain` reads the console with
+  `ReadConsoleInputW` and translates its key records into the escape sequences of a POSIX terminal, with
+  `ENABLE_VIRTUAL_TERMINAL_INPUT` left off.
 - On the JVM, raw mode, the input and the size of the terminal go through FFM (`java.lang.foreign`) in
   `src/jvmMain/kotlin`: `PosixConsole` with the `TermiosLayout` of Linux on x86_64 and aarch64 or of macOS, chosen by
   `os.name` and `os.arch`, and `WindowsConsole` over `kernel32`. klix uses FFM only when its own module has native
-  access (`Module.isNativeAccessEnabled`); without it, and on any other system, `consoleOf` gives a
-  `RefusingConsole`, which touches no native code, so the JVM never warns and never throws: no raw mode, no size, and
-  on Windows no cursor control. Every downcall goes through `ForeignFunctions`, so both backends are tested with
-  `FakeFunctions` on every host and against a real pseudo-terminal or console on their own host. The console is
-  created on first use. A variadic C function, such as `ioctl`, declares `ForeignFunction.firstVariadic`; Apple silicon
-  reads a variadic argument passed as a fixed one as garbage. The unit tests run on the class path with `--enable-native-access=ALL-UNNAMED`, set in
-  `klix.testing`, so their output stays free of the warning of the JVM.
+  access (`Module.isNativeAccessEnabled`), which only a grant gives: `--enable-native-access=com.davils.klix.core` on
+  the module path, `ALL-UNNAMED` on the class path or `Enable-Native-Access: ALL-UNNAMED` in the manifest of a JAR
+  started with `java -jar`; `--illegal-native-access=allow` is none. Without it, and on any other system, `consoleOf`
+  gives a `RefusingConsole`, which touches no native code, so the JVM never warns and never throws: no raw mode, no
+  input, no size, and on Windows no cursor control. Every downcall goes through `ForeignFunctions`, so both backends
+  are tested with `FakeFunctions` on every host and against a real pseudo-terminal or console on their own host. The
+  console is created on first use. A variadic C function, such as `ioctl`, declares
+  `ForeignFunction.firstVariadic`; Apple silicon reads a variadic argument passed as a fixed one as garbage. The unit
+  tests run on the class path with `--enable-native-access=ALL-UNNAMED`, set in `klix.testing`, so their output stays
+  free of the warning of the JVM.
+- The standard terminal has input when it is interactive and can read raw input: on Kotlin/Native always then, on
+  the JVM only with native access on one of the systems above, and on `wasmJs` never. klix prompts only when the
+  terminal is interactive, has cursor control and has input, and no flag declared with `skipsPrompts()` is `true`;
+  otherwise every prompt takes its non-interactive answer without reading anything. A prompt reads on the thread of
+  the caller in polls of at most `INPUT_POLL`, 50 ms, and checks for cancellation between two polls.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.
 - JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level
@@ -130,7 +144,8 @@ not analyse them.
   process through `endProcess`, whose `actual` in `Mains.jvm.kt` and `Mains.native.kt` calls `exitProcess`, because the
   Kotlin standard library offers `exitProcess` to the JVM and to Kotlin/Native separately and not to the source set they
   share. For the duration of the command it installs a knot `Shutdown` on the process, whose task `klix-terminal`
-  resets the style and shows the cursor when an interrupt ends the process, and uninstalls it before the process ends.
+  leaves raw mode, resets the style and shows the cursor when an interrupt or a termination signal ends the process,
+  and uninstalls it before the process ends.
   Detekt's `ExitOutsideMain` and `ForbiddenMethodCall` exclude these three files and no other. Executing a
   command has no effect outside it: the action runs in the coroutine of the caller, and klix never chooses a dispatcher
   of its own.
@@ -175,8 +190,9 @@ texts of a declaration come from the author of the tool. klix is built so that a
 - One `context` per behaviour or function; test names read as sentences.
 - Tests live in `src/commonUnitTest/kotlin`, which runs on the JVM, on Wasm and on the native target of the host, in
   the package of the code they test. A test of `src/jvmAndNativeMain` lives in `src/jvmAndNativeUnitTest/kotlin`, a
-  test that needs the JVM in `src/jvmUnitTest/kotlin` and one that needs Windows in `src/mingwX64Test/kotlin`.
-  `src/test` is rejected by the build.
+  test that needs the JVM in `src/jvmUnitTest/kotlin`, and one that needs a real pseudo-terminal or console of its
+  system in `src/linuxX64Test/kotlin`, `src/macosArm64Test/kotlin` or `src/mingwX64Test/kotlin`, which run only on a
+  host of that system. `src/test` is rejected by the build.
 - Help is tested against golden texts; a change of the layout changes them in the same commit.
 - Property tests with adversarial generators for every security invariant.
 - Every change ships with its tests; a fixed weakness ships with a test that would have caught it.

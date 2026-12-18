@@ -37,7 +37,7 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("com.davils:klix-core:1.0.0")
+    implementation("com.davils:klix-core:1.1.0")
 }
 ```
 
@@ -154,7 +154,7 @@ a `default`, which is also its answer where nobody can answer, so every prompt s
 
 ```kotlin
 command("init") {
-    val isYes by flag("--yes", "-y") {
+    flag("--yes", "-y") {
         describedAs("Accept every default")
         skipsPrompts()
     }
@@ -171,8 +171,9 @@ command("init") {
 
 klix asks only when the terminal is interactive, has cursor control and reads input (`Terminal.hasInput`), and no
 flag of the command or of a command above it that is declared with `skipsPrompts()`, such as `--yes`, is `true`, from
-the command line or from its environment variable. Otherwise each prompt takes its `default` without writing anything;
-with `default = null`, `ask`, `secret` and `select` end the command with exit code 1 and
+the command line or from its environment variable. klix reads such a flag itself, so it needs no property; bind it
+with `val isYes by flag(…)` only when the action reads it too. Otherwise each prompt takes its `default` without
+writing anything; with `default = null`, `ask`, `secret` and `select` end the command with exit code 1 and
 `error: cannot ask "Project name" without an interactive terminal`. An empty `default` of `ask` or `secret` and a
 `default` of `select` or `multiSelect` that is not one of the choices are mistakes of the author and end the command
 with exit code 70.
@@ -181,6 +182,13 @@ Prompts are drawn on the standard output and escape every text they show. `secre
 is typed and not in the line that sums up the answer, where it appears as `****`. `ask` and `secret` refuse an empty
 answer with `enter a value`. Ctrl+C or the end of the input inside a prompt restores the terminal and ends the command
 with `error: cancelled` and exit code 130.
+
+A prompt reads in raw mode, on the thread of the caller, which it blocks for at most 50 ms between two checks for
+cancellation. Raw mode ends with the prompt however it ends, and `Cli.main` also leaves it, resets the style and shows
+the cursor when a termination signal ends the process during a prompt. A prompt takes the keys of one read up to its
+answer and drops the rest, so a paste of several lines answers one prompt only. Widths are counted in code points, one
+column each, so a line with wide characters, such as CJK text or emoji, can wrap on a real terminal and leave a stale
+line behind when the prompt redraws.
 
 A value declared with `prompt(question)` is asked for when neither the command line nor its environment variable gives
 it, before the action runs:
@@ -214,9 +222,10 @@ asks nothing and takes the defaults. A flag asks yes or no, a `multiple` value w
 mark several choices, a sensitive value is asked as a secret, a choice converter gives a selection with the cursor on
 the default, and any other value is typed and read by its converter, which asks again with its reason when it refuses
 the answer. An empty answer takes the default of `defaulted` and leaves `optional` and `optionalArgument` out; the
-selection of such an optional value ends with `(none)`, where its cursor starts. Questions are asked only where the prompts of `run { }` ask; elsewhere the value falls back as without a
-question, so a missing required value is still reported before anything is asked, with exit code 2. Problems of the
-command line are always reported first, and a question is never asked for them.
+selection of such an optional value ends with `(none)`, where its cursor starts. Questions are asked only where the
+prompts of `run { }` ask; elsewhere the value falls back as without a question, so a missing required value is still
+reported before anything is asked, with exit code 2. Problems of the command line are always reported first, and a
+question is never asked for them.
 
 ## Testing a tool
 
@@ -252,8 +261,11 @@ test("asks for the name and the template") {
 ```
 
 Text to type goes into the script as it is; `Keys` holds Enter, Backspace, Up, Down, Space, Ctrl+C and Ctrl+D. A
-prompt takes elements until it is answered and leaves the rest to the next prompt. When the script is used up, the
-input ends, so a prompt that still asks is cancelled and the command ends with exit code 130.
+prompt takes elements until it is answered and leaves the rest to the next prompt. An element is one read of the
+terminal, and the keys after the answer in the same element are dropped, as they are on a real terminal: give the keys
+of every answer elements of their own, `"demo", Keys.ENTER, Keys.DOWN`, never `"demo" + Keys.ENTER + Keys.DOWN`. When
+the script is used up, the input ends, so a prompt that still asks is cancelled and the command ends with exit code
+130.
 
 `screen` holds the visible lines, from the standard output and the standard error in the order they were written,
 without styles, trailing spaces and trailing empty lines; it wraps at `columns`, 80 by default. `output` and
@@ -272,18 +284,21 @@ java --enable-native-access=ALL-UNNAMED -cp 'libs/*' your.tool.MainKt           
 ```
 
 An executable JAR started with `java -jar` can declare `Enable-Native-Access: ALL-UNNAMED` in its manifest instead.
-Without the grant klix never calls native code, so the JVM never warns: the standard terminal has no input
-(`Terminal.hasInput` is `false`), so klix does not prompt on it and prompts take their non-interactive answer; it
-reports the default size of 80 x 24, and on Windows it shows no styles.
-Raw input on the JVM covers Linux on x86_64 and aarch64, macOS and Windows; on any other system the terminal reads no
-input and reports the default size.
+`--illegal-native-access=allow` alone is no grant: klix asks the JVM whether its module has native access, and only a
+grant sets that. Without the grant klix never calls native code, so the JVM never warns: the standard terminal has no
+input (`Terminal.hasInput` is `false`), so klix does not prompt on it and prompts take their non-interactive answer;
+it reports the default size of 80 x 24, and on Windows it shows no styles. Raw input on the JVM covers Linux on x86_64
+and aarch64, macOS and Windows; on any other system the terminal reads no input and reports the default size.
 
-## Not in 1.1.0 yet
+On Kotlin/Native the standard terminal reads raw input and its size without a grant: through termios on Linux and
+macOS and through the console API on Windows.
 
-A terminal backend that knows raw mode and the size of the terminal on Linux, macOS and Windows follows in a later
-version. Until then `Terminal.standard()` is never
-interactive on Wasm, and on the JVM and on Kotlin/Native it only tells whether the process has a terminal.
-`Cli.main` restores the style and the cursor of the terminal when Ctrl+C ends the process.
+## Not in 1.1.0
+
+klix hands out typed text, not key events: a tool that wants keys of its own decodes the text of
+`Terminal.readingInput` itself. On WebAssembly the standard terminal is never interactive, so klix never prompts there.
+On a Windows console, `readingInput` hands out the keys that type a character, such as letters, Enter, Backspace
+and Ctrl+C, and the arrows Up and Down; every other key, such as Left, Right or Delete, is dropped.
 
 ## Security
 

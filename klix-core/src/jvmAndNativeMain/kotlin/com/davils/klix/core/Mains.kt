@@ -38,9 +38,12 @@ import kotlinx.coroutines.runBlocking
  * to the host.
  *
  * For the duration of the command it installs a shutdown of knot named `klix` on the process. When an
- * interrupt such as Ctrl+C or a termination signal ends the process meanwhile, that shutdown resets the style of the
- * terminal and shows its cursor before the process ends, so a spinner leaves no hidden cursor behind. When the command
- * ends on its own, the shutdown is uninstalled first and writes nothing.
+ * interrupt such as Ctrl+C or a termination signal ends the process meanwhile, that shutdown leaves raw mode, resets
+ * the style of the terminal and shows its cursor before the process ends, so neither a prompt nor a spinner leaves a
+ * terminal behind that echoes nothing or hides its cursor. Inside a prompt, raw mode turns Ctrl+C into a key, which
+ * cancels the prompt and ends the command with [CommandExitCodes.CANCELLED], 130, and no interrupt. When the command
+ * ends on its own, the shutdown is uninstalled first and writes nothing. A process killed with `SIGKILL` cannot restore
+ * anything; on Linux and macOS, `stty sane` repairs its terminal.
  *
  * @param argv the arguments of the command line, as the JVM or Kotlin/Native passes them to `main`.
  * @return never, the process ends.

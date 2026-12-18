@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.toList
 
 private const val TOOL: String = "tool"
 private const val DEMO: String = "demo"
+private const val LIBRARY: String = "library"
 private const val NARROW: Int = 20
 private const val SHORT: Int = 4
 private const val DEFAULT_COLUMNS: Int = 80
@@ -45,6 +46,20 @@ class ScriptedTerminalTest : FunSpec({
 
             exitCode shouldBe CommandExitCodes.SUCCESS
             answers shouldBe listOf(DEMO, false)
+        }
+
+        test("drops the keys after the answer in the same element of the script") {
+            val answers = mutableListOf<String>()
+            val terminal = ScriptedTerminal(DEMO + Keys.ENTER + Keys.DOWN, Keys.ENTER)
+
+            cli(TOOL) {
+                run {
+                    answers += ask("Name", default = null)
+                    answers += select("Template", listOf(LIBRARY, "service"), default = LIBRARY)
+                }
+            }.execute(argv = emptyList(), environment = emptyMap(), terminal = terminal)
+
+            answers shouldBe listOf(DEMO, LIBRARY)
         }
 
         test("cancels a prompt when the script runs out") {
