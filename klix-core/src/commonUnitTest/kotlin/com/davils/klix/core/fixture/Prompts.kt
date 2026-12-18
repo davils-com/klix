@@ -21,18 +21,18 @@ import com.davils.klix.core.internal.PromptStep
 import com.davils.klix.core.internal.Span
 import com.davils.klix.core.internal.rendered
 
-private const val WIDE: Int = 80
+internal const val WIDE: Int = 80
 private const val ROWS: Int = 24
 
-internal fun shown(lines: List<List<Span>>): List<String> =
-    lines.map { spans -> rendered(spans, columns = WIDE, hasStyles = false) }
+internal fun shown(lines: List<List<Span>>, columns: Int = WIDE): List<String> =
+    lines.map { spans -> rendered(spans, columns = columns, hasStyles = false) }
 
 internal fun <T> Prompt<T>.after(vararg keys: Key): PromptStep<T> =
     keys.fold<Key, PromptStep<T>>(PromptStep.Asking(this)) { step, key -> step.asking().pressed(key) }
 
 internal fun <T> PromptStep<T>.asking(): Prompt<T> = (this as PromptStep.Asking<T>).prompt
 
-internal fun <T> Prompt<T>.shownAfter(vararg keys: Key, rows: Int = ROWS): List<String> {
+internal fun <T> Prompt<T>.shownAfter(vararg keys: Key, rows: Int = ROWS, columns: Int = WIDE): List<String> {
     val asking = after(*keys).asking()
-    return shown(asking.frame(rows))
+    return shown(asking.frame(rows = rows, columns = columns), columns = columns)
 }

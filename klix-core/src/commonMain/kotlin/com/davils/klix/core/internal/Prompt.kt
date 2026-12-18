@@ -27,7 +27,7 @@ internal interface Prompt<out T> {
 
     fun pressed(key: Key): PromptStep<T>
 
-    fun frame(rows: Int): List<List<Span>>
+    fun frame(rows: Int, columns: Int): List<List<Span>>
 
     fun summary(answer: @UnsafeVariance T?): List<Span>
 }

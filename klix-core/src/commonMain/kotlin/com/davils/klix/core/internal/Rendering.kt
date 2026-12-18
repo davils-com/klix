@@ -33,6 +33,19 @@ internal fun rendered(spans: List<Span>, columns: Int, hasStyles: Boolean): Stri
 
 internal fun codePointStarts(text: String): List<Int> = text.indices.filterNot { index -> isLowHalfOfPair(text, index) }
 
+internal fun shownWidth(text: String): Int = codePointStarts(escapedText(text)).size
+
+internal fun fittingTail(text: String, width: Int): String {
+    val starts = codePointStarts(text)
+    var tail = ""
+    for (start in starts.asReversed().take(width.coerceAtLeast(0))) {
+        val longer = text.substring(start)
+        if (shownWidth(longer) > width) break
+        tail = longer
+    }
+    return tail
+}
+
 private fun escapedText(text: String): String = SafeText.text(text, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
 
 private fun fitted(spans: List<Span>, width: Int): List<Span> {

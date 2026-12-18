@@ -15,6 +15,7 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.fixture.WIDE
 import com.davils.klix.core.fixture.after
 import com.davils.klix.core.fixture.shown
 import io.kotest.core.spec.style.FunSpec
@@ -28,11 +29,11 @@ private fun proceed(default: Boolean): ConfirmPrompt = ConfirmPrompt(question = 
 class ConfirmPromptTest : FunSpec({
     context("frame") {
         test("shows yes as the default in capitals") {
-            shown(proceed(default = true).frame(ROWS)) shouldBe listOf("? Proceed? (Y/n)")
+            shown(proceed(default = true).frame(rows = ROWS, columns = WIDE)) shouldBe listOf("? Proceed? (Y/n)")
         }
 
         test("shows no as the default in capitals") {
-            shown(proceed(default = false).frame(ROWS)) shouldBe listOf("? Proceed? (y/N)")
+            shown(proceed(default = false).frame(rows = ROWS, columns = WIDE)) shouldBe listOf("? Proceed? (y/N)")
         }
 
         test("hides the cursor") {

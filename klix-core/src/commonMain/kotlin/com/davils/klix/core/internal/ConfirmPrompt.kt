@@ -36,7 +36,7 @@ internal class ConfirmPrompt(private val question: String, default: Boolean) : P
         KeyKind.INTERRUPT, KeyKind.END_OF_INPUT -> PromptStep.Cancelled
     }
 
-    override fun frame(rows: Int): List<List<Span>> {
+    override fun frame(rows: Int, columns: Int): List<List<Span>> {
         val hint = Span(text = hintOf(isYesByDefault), styles = listOf(Style.DIM))
         return listOf(questionLine(question, hints = listOf(hint)))
     }

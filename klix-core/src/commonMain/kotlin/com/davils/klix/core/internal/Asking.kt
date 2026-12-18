@@ -51,7 +51,7 @@ private suspend fun <T> answerOf(terminal: Terminal, prompt: Prompt<T>, input: F
         next == null
     }
     val answer = ended as? PromptStep.Answered<T>
-    drawn(terminal, drawnBefore = drawnLines) { listOf(asking.summary(answer?.value)) }
+    drawn(terminal, drawnBefore = drawnLines) { _, _ -> listOf(asking.summary(answer?.value)) }
     return answer
 }
 
@@ -61,11 +61,11 @@ private fun keysOf(input: Flow<String>): Flow<Key> = flow {
     emit(Key.END_OF_INPUT)
 }
 
-private fun drawn(terminal: Terminal, drawnBefore: Int, frame: (rows: Int) -> List<List<Span>>): Int {
+private fun drawn(terminal: Terminal, drawnBefore: Int, frame: (rows: Int, columns: Int) -> List<List<Span>>): Int {
     val rows = terminal.rows
     val columns = terminal.columns
     val hasStyles = terminal.hasStyles
-    val lines = frame(rows).take((rows - 1).coerceAtLeast(1))
+    val lines = frame(rows, columns).take((rows - 1).coerceAtLeast(1))
     val shown = lines.map { spans -> rendered(spans, columns = columns, hasStyles = hasStyles) }
     terminal.write(cursorUp(drawnBefore) + LINE_START + ERASE_BELOW + shown.joinToString(separator = LINE_BREAK))
     return lines.size

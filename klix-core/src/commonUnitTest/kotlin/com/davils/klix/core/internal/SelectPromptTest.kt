@@ -15,6 +15,7 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.fixture.WIDE
 import com.davils.klix.core.fixture.after
 import com.davils.klix.core.fixture.shown
 import com.davils.klix.core.fixture.shownAfter
@@ -36,29 +37,33 @@ private fun colour(cursor: Int = 0): SelectPrompt =
 class SelectPromptTest : FunSpec({
     context("frame") {
         test("shows every choice and marks the one under the cursor") {
-            shown(colour(cursor = 1).frame(ROWS)) shouldBe listOf("? Colour  ↑/↓ enter", "  red", "❯ green", "  blue")
+            shown(colour(cursor = 1).frame(rows = ROWS, columns = WIDE)) shouldBe
+                listOf("? Colour  ↑/↓ enter", "  red", "❯ green", "  blue")
         }
 
         test("shows the page of the cursor and where it stands when the choices do not fit") {
             val prompt = SelectPrompt(question = "Pick", choices = numbers, cursor = NEAR_END)
 
-            shown(prompt.frame(ROWS)) shouldBe listOf("? Pick  ↑/↓ enter  9/10", "  c7", "❯ c8", "  c9")
+            shown(prompt.frame(rows = ROWS, columns = WIDE)) shouldBe
+                listOf("? Pick  ↑/↓ enter  9/10", "  c7", "❯ c8", "  c9")
         }
 
         test("shows the first page in full") {
             val prompt = SelectPrompt(question = "Pick", choices = numbers, cursor = 0)
 
-            prompt.frame(ROWS).size shouldBe PAGE_SIZE + 1
+            prompt.frame(rows = ROWS, columns = WIDE).size shouldBe PAGE_SIZE + 1
         }
 
         test("fits a frame into a short terminal") {
             val prompt = SelectPrompt(question = "Pick", choices = numbers, cursor = NEAR_END)
 
-            shown(prompt.frame(SHORT_ROWS)) shouldBe listOf("? Pick  ↑/↓ enter  9/10", "❯ c8", "  c9")
+            shown(prompt.frame(rows = SHORT_ROWS, columns = WIDE)) shouldBe
+                listOf("? Pick  ↑/↓ enter  9/10", "❯ c8", "  c9")
         }
 
         test("shows one choice on a terminal of two rows") {
-            shown(colour(cursor = 2).frame(2)) shouldBe listOf("? Colour  ↑/↓ enter  3/3", "❯ blue")
+            shown(colour(cursor = 2).frame(rows = 2, columns = WIDE)) shouldBe
+                listOf("? Colour  ↑/↓ enter  3/3", "❯ blue")
         }
 
         test("hides the cursor") {
@@ -91,7 +96,7 @@ class SelectPromptTest : FunSpec({
 
         test("ignores text and backspace") {
             colour().shownAfter(Key.text("x"), Key.BACKSPACE) shouldBe
-                shown(colour().frame(ROWS))
+                shown(colour().frame(rows = ROWS, columns = WIDE))
         }
 
         test("cancels on an interrupt and at the end of input") {

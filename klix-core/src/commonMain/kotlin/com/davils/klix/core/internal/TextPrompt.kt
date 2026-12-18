@@ -25,6 +25,7 @@ import com.davils.kore.core.text.SafeText
 private const val INPUT_MARK: String = "› "
 private const val HIDDEN_HINT: String = "  (typing is hidden)"
 private const val HINT_INDENT: String = "  "
+private const val CUT_MARK: String = "…"
 
 internal class TextPrompt(
     private val question: String,
@@ -44,7 +45,8 @@ internal class TextPrompt(
         KeyKind.INTERRUPT, KeyKind.END_OF_INPUT -> PromptStep.Cancelled
     }
 
-    override fun frame(rows: Int): List<List<Span>> = listOf(questionLine(question, hints()), inputLine())
+    override fun frame(rows: Int, columns: Int): List<List<Span>> =
+        listOf(questionLine(question, hints()), inputLine(width = (columns - 1).coerceAtLeast(1)))
 
     override fun summary(answer: String?): List<Span> =
         summaryLine(question, answer = answer?.let { text -> answerSpan(shownAnswer(text)) })
@@ -60,9 +62,16 @@ internal class TextPrompt(
         return shownDefault?.let { text -> Span(text = "$HINT_INDENT(default: $text)", styles = listOf(Style.DIM)) }
     }
 
-    private fun inputLine(): List<Span> {
+    private fun inputLine(width: Int): List<Span> {
         val mark = Span(text = INPUT_MARK, styles = listOf(Style.DIM))
-        return listOfNotNull(mark, Span(text = input).takeUnless { isHidden })
+        if (isHidden) return listOf(mark)
+        return listOf(mark) + shownInput(width - INPUT_MARK.length)
+    }
+
+    private fun shownInput(width: Int): List<Span> {
+        if (shownWidth(input) <= width) return listOf(Span(text = input))
+        val tail = fittingTail(input, width = width - CUT_MARK.length)
+        return listOf(Span(text = CUT_MARK, styles = listOf(Style.DIM)), Span(text = tail))
     }
 
     private fun shownAnswer(answer: String): String = SafeText.REDACTED.takeIf { isHidden } ?: answer

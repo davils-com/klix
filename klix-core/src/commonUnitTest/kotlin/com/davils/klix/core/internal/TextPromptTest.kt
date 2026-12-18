@@ -18,6 +18,7 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Limits
+import com.davils.klix.core.fixture.WIDE
 import com.davils.klix.core.fixture.after
 import com.davils.klix.core.fixture.shown
 import com.davils.klix.core.fixture.shownAfter
@@ -34,6 +35,16 @@ private const val ASKED: String = "? Name"
 private const val TOO_SHORT: String = "too short"
 private const val TYPED_SECRET: String = "hunter2"
 private const val SECRET_QUESTION: String = "Token"
+private const val SECRET_DEFAULT: String = "s3cr3t-default"
+private const val NARROW: Int = 20
+private const val ALPHABET: String = "abcdefghijklmnopqrstuvwxyz"
+private const val FITTING_INPUT: String = "abcdefghijklmnopq"
+private const val LONG_RUN: Int = 30
+private const val HIGH_SURROGATE: Int = 0xD83D
+private const val LOW_SURROGATE: Int = 0xDE00
+
+private val HIGH_HALF: String = Char(HIGH_SURROGATE).toString()
+private val LOW_HALF: String = Char(LOW_SURROGATE).toString()
 
 private fun named(default: String? = null, check: (String) -> String? = { null }): TextPrompt =
     TextPrompt(question = QUESTION, isHidden = false, default = default, check = check)
@@ -50,7 +61,8 @@ class TextPromptTest : FunSpec({
         }
 
         test("shows the default while nothing is typed") {
-            shown(named(default = "app").frame(ROWS)) shouldBe listOf("? Name  (default: app)", "› ")
+            shown(named(default = "app").frame(rows = ROWS, columns = WIDE)) shouldBe
+                listOf("? Name  (default: app)", "› ")
         }
 
         test("hides the default once something is typed") {
@@ -96,6 +108,52 @@ class TextPromptTest : FunSpec({
             val frame = prompt.shownAfter(Key.text(TYPED_SECRET), Key.ENTER)
 
             frame shouldBe listOf("? Token  is wrong", "› ")
+        }
+
+        test("shows the whole input while it fits one column short of the width") {
+            named().shownAfter(Key.text(FITTING_INPUT), columns = NARROW) shouldBe listOf(ASKED, "› $FITTING_INPUT")
+        }
+
+        test("shows the end of an input that does not fit after an ellipsis") {
+            named().shownAfter(Key.text(ALPHABET), columns = NARROW) shouldBe listOf(ASKED, "› …klmnopqrstuvwxyz")
+        }
+
+        test("moves the visible end of a long input on a backspace") {
+            val frame = named().shownAfter(Key.text(ALPHABET), Key.BACKSPACE, columns = NARROW)
+
+            frame shouldBe listOf(ASKED, "› …jklmnopqrstuvwxy")
+        }
+
+        test("chooses the end of a long input by its escaped width") {
+            val typed = "a".repeat(LONG_RUN) + HIGH_HALF
+
+            val frame = named().shownAfter(Key.text(typed), columns = NARROW)
+
+            frame shouldBe listOf(ASKED, "› …aaaaaaaa\\u{D83D}")
+        }
+
+        test("never splits a surrogate pair at the start of the visible end") {
+            val typed = "a".repeat(LONG_RUN) + HIGH_HALF + LOW_HALF + HIGH_HALF + LOW_HALF
+
+            val frame = named().shownAfter(Key.text(typed), columns = NARROW)
+
+            frame shouldBe listOf(ASKED, "› …aaaaaaaaaaaaaa$HIGH_HALF$LOW_HALF$HIGH_HALF$LOW_HALF")
+        }
+
+        test("joins a surrogate pair in the visible end once its second half arrives") {
+            val typed = "a".repeat(LONG_RUN) + HIGH_HALF
+
+            val frame = named().shownAfter(Key.text(typed), Key.text(LOW_HALF), columns = NARROW)
+
+            frame shouldBe listOf(ASKED, "› …aaaaaaaaaaaaaaa$HIGH_HALF$LOW_HALF")
+        }
+
+        test("never shows the default of a secret") {
+            val prompt =
+                TextPrompt(question = SECRET_QUESTION, isHidden = true, default = SECRET_DEFAULT, check = { _ -> null })
+
+            shown(prompt.frame(rows = ROWS, columns = WIDE)) shouldBe listOf("? Token  (typing is hidden)", "› ")
+            shown(listOf(prompt.summary(SECRET_DEFAULT))) shouldBe listOf("✔ Token · ${SafeText.REDACTED}")
         }
 
         test("shows the cursor") {

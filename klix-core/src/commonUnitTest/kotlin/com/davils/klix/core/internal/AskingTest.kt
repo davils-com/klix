@@ -112,6 +112,17 @@ class AskingTest : FunSpec({
                 ENDING
         }
 
+        test("answers a secret with its default without showing it") {
+            val terminal = typing("\r")
+            val prompt = TextPrompt(question = "Token", isHidden = true, default = "s3cr3t", check = { null })
+
+            asked(terminal, prompt) shouldBe "s3cr3t"
+
+            terminal.stdout shouldBe "$CLEAR? Token  (typing is hidden)\n› " +
+                "\u001B[1A$CLEAR✔ Token · ****" +
+                ENDING
+        }
+
         test("cancels on Ctrl+C") {
             val terminal = typing("\u0003")
 

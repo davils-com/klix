@@ -15,6 +15,7 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.fixture.WIDE
 import com.davils.klix.core.fixture.after
 import com.davils.klix.core.fixture.shown
 import com.davils.klix.core.fixture.shownAfter
@@ -34,7 +35,7 @@ private fun picked(chosen: Set<Int> = emptySet()): MultiSelectPrompt =
 class MultiSelectPromptTest : FunSpec({
     context("frame") {
         test("shows every choice with its mark and the cursor") {
-            shown(picked(chosen = setOf(1)).frame(ROWS)) shouldBe listOf(
+            shown(picked(chosen = setOf(1)).frame(rows = ROWS, columns = WIDE)) shouldBe listOf(
                 "? Tools  ↑/↓ space enter",
                 "❯ ◯ lint",
                 "  ◉ test",
@@ -51,7 +52,8 @@ class MultiSelectPromptTest : FunSpec({
         test("shows the page of the cursor and where it stands when the choices do not fit") {
             val prompt = MultiSelectPrompt(question = QUESTION, choices = tools, cursor = 2, chosen = setOf(2))
 
-            shown(prompt.frame(SHORT_ROWS)) shouldBe listOf("? Tools  ↑/↓ space enter  3/3", "❯ ◉ docs")
+            shown(prompt.frame(rows = SHORT_ROWS, columns = WIDE)) shouldBe
+                listOf("? Tools  ↑/↓ space enter  3/3", "❯ ◉ docs")
         }
 
         test("hides the cursor") {

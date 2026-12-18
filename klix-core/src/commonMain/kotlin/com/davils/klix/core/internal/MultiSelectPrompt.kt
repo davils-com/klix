@@ -46,7 +46,7 @@ internal class MultiSelectPrompt(
         KeyKind.INTERRUPT, KeyKind.END_OF_INPUT -> PromptStep.Cancelled
     }
 
-    override fun frame(rows: Int): List<List<Span>> {
+    override fun frame(rows: Int, columns: Int): List<List<Span>> {
         val size = pageSize(rows)
         val hint = Span(text = MULTI_SELECT_HINT, styles = listOf(Style.DIM))
         val hints = listOf(hint) + positionHints(cursor, count = choices.size, size = size)
