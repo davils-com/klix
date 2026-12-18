@@ -212,7 +212,8 @@ command("init") {
 asks nothing and takes the defaults. A flag asks yes or no, a `multiple` value with a choice converter lets the user
 mark several choices, a sensitive value is asked as a secret, a choice converter gives a selection with the cursor on
 the default, and any other value is typed and read by its converter, which asks again with its reason when it refuses
-the answer. Questions are asked only where the prompts of `run { }` ask; elsewhere the value falls back as without a
+the answer. An empty answer takes the default of `defaulted` and leaves `optional` and `optionalArgument` out; the
+selection of such an optional value ends with `(none)`, where its cursor starts. Questions are asked only where the prompts of `run { }` ask; elsewhere the value falls back as without a
 question, so a missing required value is still reported before anything is asked, with exit code 2. Problems of the
 command line are always reported first, and a question is never asked for them.
 

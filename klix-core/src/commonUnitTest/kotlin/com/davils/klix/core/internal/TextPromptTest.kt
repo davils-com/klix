@@ -208,16 +208,17 @@ class TextPromptTest : FunSpec({
             prompt.after(Key.text("ab"), Key.ENTER).shouldBeInstanceOf<PromptStep.Asking<String>>()
         }
 
-        test("checks the default when nothing is typed") {
+        test("checks what is typed, which is empty when nothing is typed") {
             val checked = mutableListOf<String>()
-            val prompt = named(default = "x") { answer ->
-                checked.add(answer)
+            val prompt = named(default = "x") { input ->
+                checked.add(input)
                 null
             }
 
             prompt.after(Key.ENTER)
+            prompt.after(Key.text("x"), Key.ENTER)
 
-            checked shouldBe listOf("x")
+            checked shouldBe listOf("", "x")
         }
 
         test("cancels on an interrupt and at the end of input") {

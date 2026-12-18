@@ -22,14 +22,17 @@ import com.davils.kore.core.failure.isolated
 
 internal const val EMPTY_ANSWER: String = "enter a value"
 
+private const val NO_CHOICE: String = "(none)"
+
+private val omittableKinds: Set<ValueKind> = setOf(ValueKind.OPTIONAL, ValueKind.OPTIONAL_ARGUMENT)
+
 internal suspend fun <T : Any, R> promptedValue(spec: ValueSpec<T, R>, terminal: Terminal) {
-    val texts = answerOf(spec = spec, question = spec.details.question.orEmpty(), terminal = terminal)
-    spec.bind(valuesOf(spec, texts))
+    spec.bind(answerOf(spec = spec, question = spec.details.question.orEmpty(), terminal = terminal))
 }
 
-private suspend fun answerOf(spec: ValueSpec<*, *>, question: String, terminal: Terminal): List<String> {
+private suspend fun <T : Any> answerOf(spec: ValueSpec<T, *>, question: String, terminal: Terminal): List<T> {
     val choices = (spec.converter as? ChoiceConverter<*>)?.choices
-    if (spec.kind == ValueKind.FLAG) return confirmed(question, terminal)
+    if (spec.kind == ValueKind.FLAG) return convertedAll(spec, confirmed(question, terminal))
     return chosenOrTyped(
         spec = spec,
         question = question,
@@ -38,14 +41,14 @@ private suspend fun answerOf(spec: ValueSpec<*, *>, question: String, terminal: 
     )
 }
 
-private suspend fun chosenOrTyped(
-    spec: ValueSpec<*, *>,
+private suspend fun <T : Any> chosenOrTyped(
+    spec: ValueSpec<T, *>,
     question: String,
     choices: List<String>?,
     terminal: Terminal,
-): List<String> {
+): List<T> {
     if (choices == null) return typed(spec, question, terminal)
-    return chosen(spec = spec, question = question, choices = choices, terminal = terminal)
+    return convertedAll(spec, chosen(spec = spec, question = question, choices = choices, terminal = terminal))
 }
 
 private suspend fun chosen(
@@ -55,10 +58,21 @@ private suspend fun chosen(
     terminal: Terminal,
 ): List<String> {
     if (spec.kind == ValueKind.MULTIPLE) return multiSelected(question, choices, terminal)
+    return selected(spec = spec, question = question, choices = choices, terminal = terminal)
+}
+
+private suspend fun selected(
+    spec: ValueSpec<*, *>,
+    question: String,
+    choices: List<String>,
+    terminal: Terminal,
+): List<String> {
+    val isOmittable = spec.kind in omittableKinds
+    val shown = choices + listOfNotNull(NO_CHOICE.takeIf { isOmittable })
     val defaultText = defaultTextOf(spec)
-    val cursor = choices.indexOfFirst { choice -> choice == defaultText }.coerceAtLeast(0)
-    val index = asked(terminal, SelectPrompt(question = question, choices = choices, cursor = cursor))
-    return listOf(choices[index])
+    val start = shown.lastIndex.takeIf { isOmittable } ?: choices.indexOfFirst { choice -> choice == defaultText }
+    val index = asked(terminal, SelectPrompt(question = question, choices = shown, cursor = start.coerceAtLeast(0)))
+    return listOfNotNull(choices.getOrNull(index))
 }
 
 private suspend fun confirmed(question: String, terminal: Terminal): List<String> {
@@ -71,21 +85,27 @@ private suspend fun multiSelected(question: String, choices: List<String>, termi
     return indices.map { index -> choices[index] }
 }
 
-private suspend fun typed(spec: ValueSpec<*, *>, question: String, terminal: Terminal): List<String> {
+private suspend fun <T : Any> typed(spec: ValueSpec<T, *>, question: String, terminal: Terminal): List<T> {
+    var accepted: List<T> = emptyList()
     val prompt = TextPrompt(
         question = question,
         isHidden = spec.details.isSensitive,
         default = defaultTextOf(spec),
-    ) { answer -> problemOf(spec, answer) }
-    return listOf(asked(terminal, prompt))
+    ) { input -> problemOf(spec = spec, input = input) { values -> accepted = values } }
+    asked(terminal, prompt)
+    return accepted
 }
 
-private fun problemOf(spec: ValueSpec<*, *>, answer: String): String? {
-    if (answer.isEmpty() || answer == defaultTextOf(spec)) {
-        return EMPTY_ANSWER.takeIf { answer.isEmpty() && spec.kind.isRequired }
-    }
-    val failure = isolated { spec.converter.convert(answer) }.exceptionOrNull()
-    return failure?.let { found -> reasonOf(spec, found) }
+private fun <T : Any> problemOf(spec: ValueSpec<T, *>, input: String, accepting: (List<T>) -> Unit): String? {
+    if (input.isEmpty()) return emptyProblemOf(spec, accepting)
+    val result = isolated { spec.converter.convert(input) }
+    result.onSuccess { value -> accepting(listOf(value)) }
+    return result.exceptionOrNull()?.let { failure -> reasonOf(spec, failure) }
+}
+
+private fun <T : Any> emptyProblemOf(spec: ValueSpec<T, *>, accepting: (List<T>) -> Unit): String? {
+    accepting(listOfNotNull(spec.default))
+    return EMPTY_ANSWER.takeIf { spec.kind.isRequired }
 }
 
 private fun reasonOf(spec: ValueSpec<*, *>, failure: Throwable): String {
@@ -93,13 +113,7 @@ private fun reasonOf(spec: ValueSpec<*, *>, failure: Throwable): String {
     return reason ?: "could not be read as ${spec.converter.typeName}"
 }
 
-private fun <T : Any> valuesOf(spec: ValueSpec<T, *>, texts: List<String>): List<T> {
-    val defaultText = defaultTextOf(spec)
-    val given = texts.filterNot { text -> text.isEmpty() && text != defaultText }
-    return given.map { text -> spec.default.takeIf { text == defaultText } ?: convertedAnswer(spec, text) }
-}
-
-private fun <T : Any> convertedAnswer(spec: ValueSpec<T, *>, text: String): T =
-    isolated { spec.converter.convert(text) }.getOrThrow()
+private fun <T : Any> convertedAll(spec: ValueSpec<T, *>, texts: List<String>): List<T> =
+    texts.map { text -> isolated { spec.converter.convert(text) }.getOrThrow() }
 
 private fun defaultTextOf(spec: ValueSpec<*, *>): String? = spec.default?.toString()

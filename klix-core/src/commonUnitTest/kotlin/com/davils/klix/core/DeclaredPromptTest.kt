@@ -17,20 +17,28 @@ package com.davils.klix.core
 
 import com.davils.klix.core.fixture.RecordingTerminal
 import com.davils.klix.core.fixture.executed
+import com.davils.klix.core.fixture.hostileTexts
 import com.davils.klix.core.fixture.prompting
+import com.davils.klix.core.fixture.redraws
+import com.davils.klix.core.fixture.withoutOwnSequences
+import com.davils.kore.core.arguments.conversion.ConversionException
 import com.davils.kore.core.arguments.conversion.Converter
 import com.davils.kore.core.arguments.conversion.Converters
+import com.davils.kore.testing.isSafeToShow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.property.checkAll
 
 private const val ENTER: String = "\r"
 private const val DOWN: String = "\u001B[B"
 private const val SPACE: String = " "
 private const val BACKSPACE: String = "\u007F"
 private const val CTRL_C: String = "\u0003"
-private const val FRAME_START: String = "\r\u001B[J"
 private const val DEMO: String = "demo"
 private const val NAME: String = "name"
+private const val NAME_OPTION: String = "--name"
+private const val DEMO_DEFAULT: String = "Demo"
+private const val TEMPLATE_QUESTION: String = "Template"
 private const val PROJECT_NAME: String = "Project name"
 private const val SECRET: String = "hunter2"
 private const val DEFAULT_PORT: Int = 8080
@@ -51,8 +59,14 @@ private val refusingAsBroken: Converter<Int> = object : Converter<Int> {
     override fun convert(raw: String): Int = error("broken")
 }
 
+private val lowercasing: Converter<String> = Converter { raw -> raw.lowercase() }
+
+private val echoing: Converter<String> = Converter { raw -> throw ConversionException("is not $raw") }
+
+private fun linesOf(text: String): List<String> = withoutOwnSequences(text).split("\n")
+
 private fun framesOf(stdout: String): List<List<String>> {
-    val frames = stdout.split(FRAME_START).drop(1)
+    val frames = stdout.split(redraws).drop(1)
     return frames.map { frame -> frame.lines() }
 }
 
@@ -105,7 +119,7 @@ class DeclaredPromptTest : FunSpec({
 
             val execution = executed(prompting(listOf(DOWN, ENTER))) {
                 val template by defaulted(TEMPLATE, default = LIBRARY, type = Converters.choice(LIBRARY, SERVICE)) {
-                    prompt("Template")
+                    prompt(TEMPLATE_QUESTION)
                 }
                 run { values += template }
             }
@@ -119,7 +133,7 @@ class DeclaredPromptTest : FunSpec({
 
             executed(prompting(listOf(ENTER))) {
                 val template by defaulted(TEMPLATE, default = SERVICE, type = Converters.choice(LIBRARY, SERVICE)) {
-                    prompt("Template")
+                    prompt(TEMPLATE_QUESTION)
                 }
                 run { values += template }
             }
@@ -273,6 +287,95 @@ class DeclaredPromptTest : FunSpec({
             execution.exitCode shouldBe CommandExitCodes.CANCELLED
             execution.stderr shouldBe "error: cancelled\n"
             values shouldBe emptyList()
+        }
+
+        test("leaves an optional value out with the entry for none, where the cursor starts") {
+            val values = mutableListOf<Any?>()
+
+            val execution = executed(prompting(listOf(ENTER))) {
+                val template by optional(TEMPLATE, type = Converters.choice(LIBRARY, SERVICE)) {
+                    prompt(TEMPLATE_QUESTION)
+                }
+                run { values += template }
+            }
+
+            values shouldBe listOf(null)
+            val firstFrame = framesOf(execution.stdout).first()
+            firstFrame.drop(1) shouldBe listOf("  library", "  service", "❯ (none)")
+        }
+
+        test("selects a choice of an optional argument above the entry for none") {
+            val values = mutableListOf<Any?>()
+
+            executed(prompting(listOf(DOWN, ENTER))) {
+                val template by optionalArgument("template", type = Converters.choice(LIBRARY, SERVICE)) {
+                    prompt(TEMPLATE_QUESTION)
+                }
+                run { values += template }
+            }
+
+            values shouldBe listOf(LIBRARY)
+        }
+
+        test("offers no entry for none for a required value") {
+            val execution = executed(prompting(listOf(ENTER))) {
+                required(TEMPLATE, type = Converters.choice(LIBRARY, SERVICE)) { prompt(TEMPLATE_QUESTION) }
+                run {}
+            }
+
+            val firstFrame = framesOf(execution.stdout).first()
+            firstFrame.drop(1) shouldBe listOf("❯ library", "  service")
+        }
+
+        test("converts each accepted answer exactly once") {
+            val values = mutableListOf<Any?>()
+            val readings = mutableListOf<String>()
+            val counting = Converter { raw ->
+                readings += raw
+                Converters.int.convert(raw)
+            }
+
+            executed(prompting(listOf("x", ENTER, "${BACKSPACE}$TYPED_PORT", ENTER))) {
+                val port by required(PORT, type = counting) { prompt("Port") }
+                run { values += port }
+            }
+
+            values shouldBe listOf(TYPED_PORT)
+            readings shouldBe listOf("x", TYPED_PORT.toString())
+        }
+
+        test("reads typed text equal to the default with the converter") {
+            val values = mutableListOf<Any?>()
+
+            executed(prompting(listOf(DEMO_DEFAULT, ENTER))) {
+                val name by defaulted(NAME_OPTION, default = DEMO_DEFAULT, type = lowercasing) { prompt("Name") }
+                run { values += name }
+            }
+
+            values shouldBe listOf("demo")
+        }
+
+        test("takes the default itself on an empty answer, without the converter") {
+            val values = mutableListOf<Any?>()
+
+            executed(prompting(listOf(ENTER))) {
+                val name by defaulted(NAME_OPTION, default = DEMO_DEFAULT, type = lowercasing) { prompt("Name") }
+                run { values += name }
+            }
+
+            values shouldBe listOf(DEMO_DEFAULT)
+        }
+
+        test("never shows a hostile question or a hostile reason raw") {
+            checkAll(hostileTexts, hostileTexts) { question, typed ->
+                val execution = executed(prompting(listOf(typed, ENTER, CTRL_C))) {
+                    required(NAME_OPTION, type = echoing) { prompt("Name$question") }
+                    run {}
+                }
+
+                linesOf(execution.stdout).all { line -> isSafeToShow(line) } shouldBe true
+                execution.stderr.split("\n").all { line -> isSafeToShow(line) } shouldBe true
+            }
         }
 
         test("reports a missing value without a question as before") {

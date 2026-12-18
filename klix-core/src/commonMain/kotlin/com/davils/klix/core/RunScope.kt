@@ -269,8 +269,8 @@ public class RunScope internal constructor(
     private suspend fun typed(question: String, default: String?, isHidden: Boolean): String {
         require(default == null || default.isNotEmpty()) { EMPTY_DEFAULT }
         return answered(question = question, default = default) {
-            TextPrompt(question = question, isHidden = isHidden, default = default) { answer ->
-                EMPTY_ANSWER.takeIf { answer.isEmpty() }
+            TextPrompt(question = question, isHidden = isHidden, default = default) { input ->
+                EMPTY_ANSWER.takeIf { input.isEmpty() && default == null }
             }
         }
     }

@@ -101,14 +101,17 @@ public class ValueBuilder<T> internal constructor() {
      * | a flag | yes or no, `no` by default |
      * | `multiple` with a choice converter, not sensitive | a selection of several choices, none marked |
      * | `sensitive()` | a secret, never shown |
-     * | a choice converter, such as `Converters.choice` | a selection, the cursor on the default |
+     * | a choice converter, such as `Converters.choice` | a selection, the cursor on the default; see below |
      * | anything else | text, which the converter reads |
      *
      * Typed text is read by the converter of the value as text from the command line is; a refused answer shows the
      * reason of its `ConversionException`, or `could not be read as <type>` for any other failure and for every
      * failure of a sensitive value, and the user types again. An empty answer takes the default of `defaulted`, leaves
-     * `optional` and `optionalArgument` out and is refused with `enter a value` otherwise. The prompt shows the
-     * default unless the value is sensitive.
+     * `optional` and `optionalArgument` out and is refused with `enter a value` otherwise. Only an empty answer takes
+     * the default; typed text, even the text of the default, is read by the converter. The prompt shows the default
+     * unless the value is sensitive. The selection of an `optional` or `optionalArgument` value ends with the entry
+     * `(none)`, which leaves the value out; such a value has no default, so the cursor starts on `(none)`, and Enter
+     * gives what the value is where nobody can answer.
      *
      * The question is escaped before it is shown. A blank question, a question on a flag that skips prompts and a
      * question on a `multiple` value without a choice converter or that is sensitive are refused when the commands

@@ -16,16 +16,15 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.CommandExitCodes
-import com.davils.klix.core.Style
 import com.davils.klix.core.fixture.RecordingTerminal
-import com.davils.kore.testing.HostileFragments
+import com.davils.klix.core.fixture.hostileTexts
+import com.davils.klix.core.fixture.redraws
+import com.davils.klix.core.fixture.withoutOwnSequences
 import com.davils.kore.testing.isSafeToShow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
-import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
-import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
@@ -33,18 +32,10 @@ private const val NARROW_COLUMNS: Int = 20
 private const val SHORT_ROWS: Int = 4
 private const val MAX_FRAME_LINES: Int = SHORT_ROWS - 1
 private const val MAX_LINE_WIDTH: Int = NARROW_COLUMNS - 1
-private const val MAX_FRAGMENTS: Int = 8
 private const val MAX_CHOICES: Int = 12
 private const val SECRET_LENGTH: Int = 4
 private const val LINE_BREAK: String = "\n"
 private const val SECRET_DEFAULT: String = "s3cr3t-default"
-
-private val redraws: Regex = Regex("""(\u001B\[[0-9]+A)?\r\u001B\[J""")
-private val ownSequences: List<String> =
-    listOf(HIDE_CURSOR, SHOW_CURSOR, RESET) + Style.entries.map { style -> "\u001B[${style.code}m" }
-
-private val hostileTexts: Arb<String> =
-    Arb.list(Arb.element(HostileFragments.all), 0..MAX_FRAGMENTS).map { fragments -> fragments.joinToString("") }
 
 private val hostileChoices: Arb<List<String>> = Arb.list(hostileTexts, 1..MAX_CHOICES)
 
@@ -65,11 +56,6 @@ private suspend fun <T> stdoutOf(terminal: RecordingTerminal, prompt: Prompt<T>)
         failure.exitCode shouldBe CommandExitCodes.CANCELLED
     }
     return terminal.stdout
-}
-
-private fun withoutOwnSequences(text: String): String {
-    val withoutRedraws = text.replace(redraws, "")
-    return ownSequences.fold(withoutRedraws) { rest, sequence -> rest.replace(oldValue = sequence, newValue = "") }
 }
 
 private suspend fun shownLines(prompt: Prompt<*>, vararg input: String): List<String> {

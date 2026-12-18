@@ -77,8 +77,7 @@ internal class TextPrompt(
     private fun shownAnswer(answer: String): String = SafeText.REDACTED.takeIf { isHidden } ?: answer
 
     private fun submitted(): PromptStep<String> {
-        val answer = input.ifEmpty { default.orEmpty() }
-        val found = check(answer) ?: return PromptStep.Answered(answer)
+        val found = check(input) ?: return PromptStep.Answered(input.ifEmpty { default.orEmpty() })
         return PromptStep.Asking(changed(input = input, problem = found))
     }
 

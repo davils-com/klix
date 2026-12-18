@@ -37,9 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   neither the command line nor its environment variable gives it, before the action runs and after the command line
   was found sound. A flag is confirmed, a `multiple` value with a choice converter is a selection of several choices,
   a sensitive value is a secret, a choice converter gives a selection and anything else is typed and read by its
-  converter, asking again when it refuses. It asks only where the prompts of `run { }` ask, and the value falls back
-  as without a question otherwise. A blank question, one on a flag that skips prompts and one on a `multiple` value
-  without choices or that is sensitive are refused when the commands are declared.
+  converter, asking again when it refuses. The selection of an optional value ends with `(none)`, which leaves it
+  out. It asks only where the prompts of `run { }` ask, and the value falls back as without a question otherwise. A
+  blank question, one on a flag that skips prompts and one on a `multiple` value without choices or that is sensitive
+  are refused when the commands are declared.
 - **A flag that skips prompts.** `ValueBuilder.skipsPrompts()` declares a flag, such as `--yes`, that makes every
   prompt of its command and the commands below it take its `default` when it is `true`, from the command line or from
   its environment variable. Only a flag may declare it.
