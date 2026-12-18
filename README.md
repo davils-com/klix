@@ -145,7 +145,8 @@ when the standard output and the standard error are terminals, `NO_COLOR` is uns
 Every text is escaped first, so `success`, `warning` and `fail` take plain text, never the result of `styled`.
 
 `spinner("Generating files") { … }` turns a spinner on the standard error while its block suspends and returns what
-the block returns. Without a terminal it writes its label once as a line, so a build log still names the work.
+the block returns. Without a terminal it writes its label once as a line, so a build log still names the work. Ask
+before or after a spinner, never inside its block: the spinner would draw over the prompt.
 
 ## Prompts
 
@@ -188,7 +189,8 @@ cancellation. Raw mode ends with the prompt however it ends, and `Cli.main` also
 the cursor when a termination signal ends the process during a prompt. A prompt takes the keys of one read up to its
 answer and drops the rest, so a paste of several lines answers one prompt only. Widths are counted in code points, one
 column each, so a line with wide characters, such as CJK text or emoji, can wrap on a real terminal and leave a stale
-line behind when the prompt redraws.
+line behind when the prompt redraws. A prompt must not run inside the block of `spinner { }`, whose spinner would draw
+over the prompt.
 
 A value declared with `prompt(question)` is asked for when neither the command line nor its environment variable gives
 it, before the action runs:
@@ -292,6 +294,11 @@ and aarch64, macOS and Windows; on any other system the terminal reads no input 
 
 On Kotlin/Native the standard terminal reads raw input and its size without a grant: through termios on Linux and
 macOS and through the console API on Windows.
+
+On Windows the JVM writes through `System.out` and `System.err`, which encode text in the code page of the console.
+In a legacy code page, such as 437 or 850, the marks of prompts and the spinner (`✔ ✖ › ❯ ◉ ◯ … ↑ ↓` and the braille
+frames of the spinner) print as `?`. A native binary for Windows writes UTF-16 to the console and shows them in every
+code page.
 
 ## Not in 1.1.0
 

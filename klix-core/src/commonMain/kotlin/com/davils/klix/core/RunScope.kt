@@ -143,7 +143,9 @@ public class RunScope internal constructor(
      * thread belongs in `withContext(Dispatchers.IO)`. The label is escaped and shortened to 256 characters, kore's
      * `Limits.MAX_DISPLAY_LENGTH`.
      *
-     * What [block] writes to the terminal lands on the line of the spinner; write after [block] returns.
+     * What [block] writes to the terminal lands on the line of the spinner; write after [block] returns. For the
+     * same reason [block] must not ask: [ask], [secret], [confirm], [select] and [multiSelect] run before or after
+     * the spinner, never inside it, because the spinner would draw over the prompt.
      *
      * What [block] throws is thrown on, so [fail] inside it ends the command as anywhere else.
      *
@@ -171,7 +173,8 @@ public class RunScope internal constructor(
      * of the input cancels it and ends the command with [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer. It must not run
+     * inside the block of [spinner], which would draw over the prompt.
      *
      * @param question the question, a single line, such as `Project name`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -193,7 +196,8 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer. It must not run
+     * inside the block of [spinner], which would draw over the prompt.
      *
      * @param question the question, a single line, such as `Access token`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -212,7 +216,8 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer. It must not run
+     * inside the block of [spinner], which would draw over the prompt.
      *
      * @param question the question, a single line, such as `Create the project?`.
      * @param default the answer to Enter and the answer where nobody can answer.
@@ -232,7 +237,8 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer. It must not run
+     * inside the block of [spinner], which would draw over the prompt.
      *
      * @param question the question, a single line, such as `Template`.
      * @param choices the choices, in the order they are shown; at least one.
@@ -261,7 +267,8 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer. It must not run
+     * inside the block of [spinner], which would draw over the prompt.
      *
      * @param question the question, a single line, such as `Features`.
      * @param choices the choices, in the order they are shown; at least one.

@@ -51,10 +51,13 @@ public class Cli internal constructor(
      * action of the reached command.
      *
      * A value is taken from the command line first, then from the environment variable it declares, where a variable
-     * set to the empty text counts as not set, then from its default. Every problem of the command line is written to
-     * the standard error of [terminal], each on its own line, followed by where to find the usage, and the command
-     * ends with [CommandExitCodes.USAGE] without running its action. A sensitive value is never written: an error
-     * shows `****` in its place.
+     * set to the empty text counts as not set, then, when it is declared with `prompt(question)`, from the answer to
+     * its question, and from its default last. The question is asked, before the action runs, only when [terminal] is
+     * interactive, has cursor control and has input, and no flag of the reached command or of a command above it that
+     * is declared with `skipsPrompts()` is `true`. Every problem of the command line is written to the standard
+     * error of [terminal], each on its own line, followed by where to find the usage, and the command ends with
+     * [CommandExitCodes.USAGE] without running its action and without asking. A sensitive value is never written: an
+     * error shows `****` in its place.
      *
      * `--help` writes the help of the command reached so far and `--version` the name and version of the program,
      * both to the standard output, and both end with [CommandExitCodes.SUCCESS]. A command with subcommands but no
@@ -64,13 +67,20 @@ public class Cli internal constructor(
      * with [CommandExitCodes.SOFTWARE] when it throws anything else, whose message is never written. The cancellation
      * of the calling coroutine is thrown on as it is.
      *
+     * While a prompt is asked, whether one of a declared value or one of [RunScope], this call reads [terminal] in
+     * raw mode on the thread of the caller, which it blocks for at most 50 ms between two checks for cancellation.
+     * Raw mode ends with the prompt however the prompt ends. Only `Cli.main` also leaves raw mode, resets the style
+     * and shows the cursor when a termination signal ends the process during a prompt; a caller that passes
+     * `Terminal.standard()` to this function directly gets no such restoration.
+     *
      * The commands are declared anew for every call, so calls never share a value. The declaration block must declare
      * the same commands on every call; a block that declares a broken tree on a later call makes this call throw.
      * What [terminal] throws while klix writes to it is thrown on as well.
      *
      * @param argv the arguments of the command line, without the name of the program.
      * @param environment the environment variables to read, those of the running process by default.
-     * @param terminal the terminal to write to, the one of the running process by default.
+     * @param terminal the terminal to write to and to read the answers to prompts from, the one of the running
+     * process by default.
      * @return the exit code of the command.
      * @throws kotlin.coroutines.cancellation.CancellationException if the calling coroutine is cancelled.
      * @throws IllegalArgumentException if the declaration block declares a broken command tree on this call.
