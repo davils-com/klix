@@ -23,8 +23,8 @@ config:
 
 comments:
   # Kreate's test suites live in src/<suite> and, in a multiplatform project, in src/common<Suite>,
-  # src/jvm<Suite>, src/jvmAndNative<Suite>, src/wasmJsTest and src/mingwX64Test, which the default test exclusions of
-  # Detekt do not know.
+  # src/jvm<Suite>, src/jvmAndNative<Suite>, src/wasmJsTest, src/linuxX64Test, src/macosArm64Test and src/mingwX64Test,
+  # which the default test exclusions of Detekt do not know.
   UndocumentedPublicClass:
     active: true
     excludes: &testSources
@@ -35,6 +35,8 @@ comments:
       - '**/jvmUnitTest/**'
       - '**/jvmAndNativeUnitTest/**'
       - '**/wasmJsTest/**'
+      - '**/linuxX64Test/**'
+      - '**/macosArm64Test/**'
       - '**/mingwX64Test/**'
       - '**/commonIntegrationTest/**'
       - '**/jvmIntegrationTest/**'

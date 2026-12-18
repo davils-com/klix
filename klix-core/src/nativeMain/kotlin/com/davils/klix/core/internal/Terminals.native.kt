@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
 
 package com.davils.klix.core.internal
 
@@ -23,6 +23,9 @@ import platform.posix.fileno
 import platform.posix.isatty
 import platform.posix.stdin
 import platform.posix.stdout
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.update
 import kotlin.time.Duration
 
 private const val END_OF_INPUT: String = "\u0004"
@@ -36,6 +39,10 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
 
     override val hasStyles: Boolean = hasCursorControl && stylesAllowed(environment)
 
+    private val savedMode: AtomicReference<ByteArray?> = AtomicReference(null)
+
+    private val decoder: Utf8Decoder = Utf8Decoder()
+
     override fun write(text: String) {
         writeStandardOutput(text)
     }
@@ -44,11 +51,20 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
         writeStandardError(text)
     }
 
-    override fun enterRawMode(): Boolean = false
+    override fun enterRawMode(): Boolean {
+        val saved = enterStandardRawMode() ?: return false
+        savedMode.update { current -> current ?: saved }
+        return true
+    }
 
-    override fun leaveRawMode() = Unit
+    override fun leaveRawMode() {
+        savedMode.exchange(null)?.let(::leaveStandardRawMode)
+    }
 
-    override fun read(timeout: Duration): String = END_OF_INPUT
+    override fun read(timeout: Duration): String? {
+        val bytes = readStandardInput(timeout) ?: return null
+        return bytes.takeIf { it.isNotEmpty() }?.let(decoder::decoded) ?: END_OF_INPUT
+    }
 
-    override fun windowSize(): WindowSize? = null
+    override fun windowSize(): WindowSize? = standardWindowSize()
 }
