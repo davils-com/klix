@@ -37,6 +37,11 @@ internal suspend fun <T> rawInput(device: TerminalDevice, poll: Duration, block:
     }
 }
 
+internal fun inputChunk(bytes: ByteArray, decoder: Utf8Decoder): String? {
+    if (bytes.isEmpty()) return END_OF_INPUT
+    return decoder.decoded(bytes).takeIf { text -> text.isNotEmpty() }
+}
+
 private fun chunksOf(device: TerminalDevice, poll: Duration): Flow<String> = flow {
     var isEnded = false
     while (!isEnded) isEnded = emitNext(device, poll)

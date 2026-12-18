@@ -26,7 +26,6 @@ import java.lang.foreign.ValueLayout.JAVA_SHORT
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
 
-private const val END_OF_INPUT: String = "\u0004"
 private const val SUCCEEDED: Long = 0
 private const val TCSANOW: Int = 0
 private const val READ_SIZE: Long = 256
@@ -78,7 +77,7 @@ internal class PosixConsole(
 
     override fun read(timeout: Duration): String? {
         val bytes = readBytes(timeout) ?: return null
-        return textOf(bytes)
+        return inputChunk(bytes = bytes, decoder = decoder)
     }
 
     override fun windowSize(): WindowSize? = Arena.ofConfined().use { arena ->
@@ -132,10 +131,5 @@ internal class PosixConsole(
     private fun requestCount(): Any {
         if (layout.nfds == JAVA_INT) return 1
         return 1L
-    }
-
-    private fun textOf(bytes: ByteArray): String? {
-        if (bytes.isEmpty()) return END_OF_INPUT
-        return decoder.decoded(bytes).takeIf { text -> text.isNotEmpty() }
     }
 }

@@ -28,8 +28,6 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.update
 import kotlin.time.Duration
 
-private const val END_OF_INPUT: String = "\u0004"
-
 internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
     override val isInteractive: Boolean = isatty(fileno(stdin)) != 0 && isatty(fileno(stdout)) != 0
 
@@ -65,7 +63,7 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
 
     override fun read(timeout: Duration): String? {
         val bytes = readStandardInput(timeout) ?: return null
-        return bytes.takeIf { it.isNotEmpty() }?.let(decoder::decoded) ?: END_OF_INPUT
+        return inputChunk(bytes = bytes, decoder = decoder)
     }
 
     override fun windowSize(): WindowSize? = standardWindowSize()
