@@ -146,6 +146,41 @@ Every text is escaped first, so `success`, `warning` and `fail` take plain text,
 `spinner("Generating files") { … }` turns a spinner on the standard error while its block suspends and returns what
 the block returns. Without a terminal it writes its label once as a line, so a build log still names the work.
 
+## Prompts
+
+Inside `run { }`, `ask`, `secret`, `confirm`, `select` and `multiSelect` ask the user and return the answer. Each takes
+a `default`, which is also its answer where nobody can answer, so every prompt says what happens in CI:
+
+```kotlin
+command("init") {
+    val isYes by flag("--yes", "-y") {
+        describedAs("Accept every default")
+        skipsPrompts()
+    }
+
+    run {
+        val name = ask("Project name", default = null)
+        val template = select("Template", listOf("library", "service"), default = "library")
+        val features = multiSelect("Features", listOf("docs", "testing"), default = listOf("testing"))
+        failIf(!confirm("Create $name from $template?", default = true), "nothing was created")
+        success("Created $name with ${features.size} features")
+    }
+}
+```
+
+klix asks only when the terminal is interactive, has cursor control and reads input (`Terminal.hasInput`), and no
+flag of the command or of a command above it that is declared with `skipsPrompts()`, such as `--yes`, is `true`, from
+the command line or from its environment variable. Otherwise each prompt takes its `default` without writing anything;
+with `default = null`, `ask`, `secret` and `select` end the command with exit code 1 and
+`error: cannot ask "Project name" without an interactive terminal`. An empty `default` of `ask` or `secret` and a
+`default` of `select` or `multiSelect` that is not one of the choices are mistakes of the author and end the command
+with exit code 70.
+
+Prompts are drawn on the standard output and escape every text they show. `secret` never shows the secret, not while it
+is typed and not in the line that sums up the answer, where it appears as `****`. `ask` and `secret` refuse an empty
+answer with `enter a value`. Ctrl+C or the end of the input inside a prompt restores the terminal and ends the command
+with `error: cancelled` and exit code 130.
+
 ## Native access on the JVM
 
 On the JVM klix reads raw input and the size of the terminal, and on Windows switches on the styles of the console,
@@ -165,9 +200,9 @@ input and reports the default size.
 
 ## Not in 1.1.0 yet
 
-Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a terminal backend that
-knows raw mode and the size of the terminal on Linux, macOS and Windows and a scripted terminal for tests of tools built
-with klix follow in later versions. Until then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on
+Prompts that ask for a missing value of an argument or an option, a terminal backend that knows raw mode and the size
+of the terminal on Linux, macOS and Windows and a scripted terminal for tests of tools built with klix follow in later
+versions. Until then `Terminal.standard()` is never interactive on Wasm, and on the JVM and on
 Kotlin/Native it only tells whether the process has a terminal. `Cli.main` restores the style and the cursor of the
 terminal when Ctrl+C ends the process.
 

@@ -55,6 +55,7 @@ final class <#A: kotlin/Any?> com.davils.klix.core.declaration/ValueBuilder { //
     final fun describedAs(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.describedAs|describedAs(kotlin.String){}[0]
     final fun fromEnvironment(kotlin/String) // com.davils.klix.core.declaration/ValueBuilder.fromEnvironment|fromEnvironment(kotlin.String){}[0]
     final fun sensitive() // com.davils.klix.core.declaration/ValueBuilder.sensitive|sensitive(){}[0]
+    final fun skipsPrompts() // com.davils.klix.core.declaration/ValueBuilder.skipsPrompts|skipsPrompts(){}[0]
 }
 
 final class <#A: out kotlin/Any?> com.davils.klix.core.declaration/ValueHandle { // com.davils.klix.core.declaration/ValueHandle|null[0]
@@ -108,6 +109,11 @@ final class com.davils.klix.core/RunScope { // com.davils.klix.core/RunScope|nul
     final fun success(kotlin/String) // com.davils.klix.core/RunScope.success|success(kotlin.String){}[0]
     final fun warning(kotlin/String) // com.davils.klix.core/RunScope.warning|warning(kotlin.String){}[0]
     final suspend fun <#A1: kotlin/Any?> spinner(kotlin/String, kotlin.coroutines/SuspendFunction0<#A1>): #A1 // com.davils.klix.core/RunScope.spinner|spinner(kotlin.String;kotlin.coroutines.SuspendFunction0<0:0>){0§<kotlin.Any?>}[0]
+    final suspend fun ask(kotlin/String, kotlin/String?): kotlin/String // com.davils.klix.core/RunScope.ask|ask(kotlin.String;kotlin.String?){}[0]
+    final suspend fun confirm(kotlin/String, kotlin/Boolean): kotlin/Boolean // com.davils.klix.core/RunScope.confirm|confirm(kotlin.String;kotlin.Boolean){}[0]
+    final suspend fun multiSelect(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>): kotlin.collections/List<kotlin/String> // com.davils.klix.core/RunScope.multiSelect|multiSelect(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun secret(kotlin/String, kotlin/String?): kotlin/String // com.davils.klix.core/RunScope.secret|secret(kotlin.String;kotlin.String?){}[0]
+    final suspend fun select(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String?): kotlin/String // com.davils.klix.core/RunScope.select|select(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?){}[0]
 }
 
 final object com.davils.klix.core/CommandExitCodes { // com.davils.klix.core/CommandExitCodes|null[0]

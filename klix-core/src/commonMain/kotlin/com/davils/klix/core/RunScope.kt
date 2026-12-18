@@ -13,17 +13,31 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.klix.core
 
 import com.davils.klix.core.internal.CommandFailure
+import com.davils.klix.core.internal.ConfirmPrompt
+import com.davils.klix.core.internal.MultiSelectPrompt
+import com.davils.klix.core.internal.Prompt
 import com.davils.klix.core.internal.SPINNER_INTERVAL
+import com.davils.klix.core.internal.SelectPrompt
+import com.davils.klix.core.internal.TextPrompt
+import com.davils.klix.core.internal.asked
 import com.davils.klix.core.internal.painted
+import com.davils.klix.core.internal.requireSelectable
 import com.davils.klix.core.internal.spinning
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.annotation.DavilsDsl
 import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.collection.immutableList
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.Limits as KoreLimits
+
+private const val EMPTY_ANSWER: String = "enter a value"
+private const val EMPTY_DEFAULT: String = "The default answer of a text prompt must not be empty"
+private const val UNKNOWN_DEFAULT: String = "The default answer of a selection must be one of its choices"
 
 /**
  * The scope in which the action of a command runs, declared with `run { }`.
@@ -42,6 +56,7 @@ public class RunScope internal constructor(
      * @since 1.0.0
      */
     public val terminal: Terminal,
+    private val isPrompting: Boolean = false,
 ) {
     /**
      * Ends the command with [message] on the standard error and [exitCode].
@@ -87,7 +102,6 @@ public class RunScope internal constructor(
      * @return the escaped text, styled for [terminal].
      * @since 1.1.0
      */
-    @OptIn(DavilsInternal::class)
     public fun styled(text: String, vararg styles: Style): String {
         val escaped = SafeText.text(value = text, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
         return painted(text = escaped, styles = styles.toList(), isEnabled = terminal.hasStyles)
@@ -141,4 +155,138 @@ public class RunScope internal constructor(
      */
     public suspend fun <T> spinner(label: String, block: suspend () -> T): T =
         spinning(terminal = terminal, label = label, interval = SPINNER_INTERVAL, block = block)
+
+    /**
+     * Asks [question] and returns the text the user types, or [default] when they answer with nothing.
+     *
+     * It asks only when [terminal] is interactive, has cursor control and has input, and no flag of the command or of
+     * a command above it that is declared with `skipsPrompts()`, such as `--yes`, is `true`. Otherwise it answers
+     * with [default] without writing anything, and fails the command with [CommandExitCodes.FAILURE] and the error
+     * `cannot ask "<question>" without an interactive terminal` when [default] is `null`. Pass `default = null`
+     * only when the command must not go on where nobody can answer, such as in CI.
+     *
+     * An empty answer is refused with the hint `enter a value`, and the user types again. The answer is at most
+     * [Limits.MAX_ARGUMENT_LENGTH] characters long. The question, the default and the answer are escaped before they
+     * are shown. The prompt is drawn on the standard output; Ctrl+C or the end of the input cancels it and ends the
+     * command with [CommandExitCodes.CANCELLED], 130.
+     *
+     * @param question the question, a single line, such as `Project name`.
+     * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
+     * @return the answer, never empty.
+     * @throws IllegalArgumentException if [default] is empty; the command then ends with [CommandExitCodes.SOFTWARE].
+     * @since 1.1.0
+     */
+    public suspend fun ask(question: String, default: String?): String = typed(question, default, isHidden = false)
+
+    /**
+     * Asks [question] for a secret, such as a password or a token, and returns what the user types, or [default]
+     * when they answer with nothing.
+     *
+     * It asks and answers with [default] as [ask] does and refuses an empty answer the same way. The secret is never
+     * shown: not while it is typed, where neither its characters nor its length appear, not in the line that
+     * summarizes the answer, where it is masked as `****`, and not in an error. [default] is never shown either.
+     * The prompt is drawn on the standard output; Ctrl+C or the end of the input cancels it and ends the command
+     * with [CommandExitCodes.CANCELLED], 130.
+     *
+     * @param question the question, a single line, such as `Access token`.
+     * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
+     * @return the secret, never empty.
+     * @throws IllegalArgumentException if [default] is empty; the command then ends with [CommandExitCodes.SOFTWARE].
+     * @since 1.1.0
+     */
+    public suspend fun secret(question: String, default: String?): String = typed(question, default, isHidden = true)
+
+    /**
+     * Asks [question] to be answered with yes or no.
+     *
+     * It asks only where [ask] does and answers with [default] without writing anything otherwise. `y` answers yes,
+     * `n` answers no and Enter answers [default]. The question is escaped before it is shown. The prompt is drawn
+     * on the standard output; Ctrl+C or the end of the input cancels it and ends the command with
+     * [CommandExitCodes.CANCELLED], 130.
+     *
+     * @param question the question, a single line, such as `Create the project?`.
+     * @param default the answer to Enter and the answer where nobody can answer.
+     * @return `true` for yes, `false` for no.
+     * @since 1.1.0
+     */
+    public suspend fun confirm(question: String, default: Boolean): Boolean =
+        answered(question = question, default = default) { ConfirmPrompt(question = question, default = default) }
+
+    /**
+     * Asks [question] and returns the one of [choices] the user selects with the arrow keys and Enter.
+     *
+     * The cursor starts on [default], or on the first choice when [default] is `null`. It asks only where [ask] does
+     * and otherwise answers with [default] without writing anything, or fails the command as [ask] does when
+     * [default] is `null`. The question and the choices are escaped before they are shown. The prompt is drawn on
+     * the standard output; Ctrl+C or the end of the input cancels it and ends the command with
+     * [CommandExitCodes.CANCELLED], 130.
+     *
+     * @param question the question, a single line, such as `Template`.
+     * @param choices the choices, in the order they are shown; at least one.
+     * @param default one of [choices], the answer where nobody can answer, or `null` for none.
+     * @return one of [choices].
+     * @throws IllegalArgumentException if [choices] is empty or [default] is not one of them, whether or not the
+     * terminal could answer; the command then ends with [CommandExitCodes.SOFTWARE].
+     * @since 1.1.0
+     */
+    public suspend fun select(question: String, choices: List<String>, default: String?): String {
+        val shown = choices.immutableList()
+        val cursor = cursorOf(choices = shown, default = default)
+        val index = answered(question = question, default = cursor.takeIf { default != null }) {
+            SelectPrompt(question = question, choices = shown, cursor = cursor)
+        }
+        return shown[index]
+    }
+
+    /**
+     * Asks [question] and returns the [choices] the user marks with the arrow keys and Space, once they press Enter.
+     *
+     * The choices in [default] start marked. The answer lists the marked choices in the order of [choices], and may
+     * be empty. It asks only where [ask] does and otherwise answers with [default], in the order of [choices],
+     * without writing anything. The question and the choices are escaped before they are shown. The prompt is drawn
+     * on the standard output; Ctrl+C or the end of the input cancels it and ends the command with
+     * [CommandExitCodes.CANCELLED], 130.
+     *
+     * @param question the question, a single line, such as `Features`.
+     * @param choices the choices, in the order they are shown; at least one.
+     * @param default the choices that start marked and the answer where nobody can answer; each one of [choices].
+     * @return the marked choices, in the order of [choices].
+     * @throws IllegalArgumentException if [choices] is empty or [default] holds a text that is not one of them,
+     * whether or not the terminal could answer; the command then ends with [CommandExitCodes.SOFTWARE].
+     * @since 1.1.0
+     */
+    public suspend fun multiSelect(question: String, choices: List<String>, default: List<String>): List<String> {
+        val shown = choices.immutableList()
+        require(shown.containsAll(default)) { UNKNOWN_DEFAULT }
+        requireSelectable(choices = shown, cursor = 0)
+        val chosen = default.map { choice -> shown.indexOf(choice) }.toSet()
+        val indices = answered(question = question, default = chosen.sorted()) {
+            MultiSelectPrompt(question = question, choices = shown, chosen = chosen)
+        }
+        return indices.map { index -> shown[index] }.immutableList()
+    }
+
+    private suspend fun typed(question: String, default: String?, isHidden: Boolean): String {
+        require(default == null || default.isNotEmpty()) { EMPTY_DEFAULT }
+        return answered(question = question, default = default) {
+            TextPrompt(question = question, isHidden = isHidden, default = default) { answer ->
+                EMPTY_ANSWER.takeIf { answer.isEmpty() }
+            }
+        }
+    }
+
+    private suspend fun <T : Any> answered(question: String, default: T?, prompt: () -> Prompt<T>): T {
+        if (isPrompting) return asked(terminal = terminal, prompt = prompt())
+        return default ?: throw CommandFailure(
+            reason = "cannot ask ${SafeText.quoted(question)} without an interactive terminal",
+            exitCode = CommandExitCodes.FAILURE,
+        )
+    }
+}
+
+private fun cursorOf(choices: List<String>, default: String?): Int {
+    require(default == null || default in choices) { UNKNOWN_DEFAULT }
+    val cursor = default?.let { choice -> choices.indexOf(choice) } ?: 0
+    requireSelectable(choices = choices, cursor = cursor)
+    return cursor
 }

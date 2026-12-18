@@ -34,11 +34,16 @@ public final class com/davils/klix/core/MainsKt {
 }
 
 public final class com/davils/klix/core/RunScope {
+	public final fun ask (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun confirm (Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun fail-AavkeFQ (Ljava/lang/String;I)Ljava/lang/Void;
 	public static synthetic fun fail-AavkeFQ$default (Lcom/davils/klix/core/RunScope;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/Void;
 	public final fun failIf-0TnOCYM (ZLjava/lang/String;I)V
 	public static synthetic fun failIf-0TnOCYM$default (Lcom/davils/klix/core/RunScope;ZLjava/lang/String;IILjava/lang/Object;)V
 	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
+	public final fun multiSelect (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun secret (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun select (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun spinner (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun styled (Ljava/lang/String;[Lcom/davils/klix/core/Style;)Ljava/lang/String;
 	public final fun success (Ljava/lang/String;)V
@@ -118,6 +123,7 @@ public final class com/davils/klix/core/declaration/ValueBuilder {
 	public final fun describedAs (Ljava/lang/String;)V
 	public final fun fromEnvironment (Ljava/lang/String;)V
 	public final fun sensitive ()V
+	public final fun skipsPrompts ()V
 }
 
 public final class com/davils/klix/core/declaration/ValueHandle {

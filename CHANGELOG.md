@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the class path or `Enable-Native-Access: ALL-UNNAMED` in the manifest of an executable JAR. Without the grant klix
   calls no native code and the JVM never warns: the terminal reads no input, keeps the default size and shows no styles
   on Windows, as in 1.0.0.
+- **Prompts in `run { }`.** `RunScope.ask`, `RunScope.secret`, `RunScope.confirm`, `RunScope.select` and
+  `RunScope.multiSelect` ask the user on the standard output and return the answer. Each takes a `default` that is
+  also its answer where nobody can answer: klix asks only when the terminal is interactive, has cursor control and
+  reads input. Without a `default` such a prompt ends the command with exit code 1. A secret is never shown, an empty
+  answer to `ask` or `secret` is refused, and Ctrl+C or the end of the input ends the command with exit code 130.
+- **A flag that skips prompts.** `ValueBuilder.skipsPrompts()` declares a flag, such as `--yes`, that makes every
+  prompt of its command and the commands below it take its `default` when it is `true`, from the command line or from
+  its environment variable. Only a flag may declare it.
 - **Cursor control apart from colour.** `Terminal.hasCursorControl` says whether a terminal interprets ANSI control
   sequences; its default follows `hasStyles`. `TERM=dumb` switches it off, `NO_COLOR` does not, so the spinner still
   turns, without colour, and the terminal is still restored under `NO_COLOR`.

@@ -280,6 +280,37 @@ class DeclarationTest : FunSpec({
         }
     }
 
+    context("skipping prompts") {
+        test("a flag may skip prompts") {
+            shouldNotThrowAny {
+                cli(TOOL) {
+                    flag("--yes", "-y") { skipsPrompts() }
+                    run {}
+                }
+            }
+        }
+
+        test("an option that skips prompts is refused") {
+            val lines = refusalOf {
+                optional("--x") { skipsPrompts() }
+                run {}
+            }.lines()
+
+            lines.contains("""- Command "tool" declares "--x" as skipping prompts, which only a flag may""") shouldBe
+                true
+        }
+
+        test("an argument that skips prompts is refused") {
+            val lines = refusalOf {
+                argument(WORD) { skipsPrompts() }
+                run {}
+            }.lines()
+
+            lines.contains("""- Command "tool" declares "<word>" as skipping prompts, which only a flag may""") shouldBe
+                true
+        }
+    }
+
     context("environment variables") {
         test("an argument cannot read the environment") {
             refusalOf {

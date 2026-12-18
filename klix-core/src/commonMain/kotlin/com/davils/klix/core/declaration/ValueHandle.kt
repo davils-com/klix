@@ -62,6 +62,8 @@ public class ValueHandle<out T> internal constructor(public val name: String) {
         }
     }
 
+    internal fun isBoundTo(value: Any?): Boolean = bound.load()?.value == value
+
     override fun toString(): String = "ValueHandle(${SafeText.quoted(name)})"
 
     private class Bound<out T>(val value: T)

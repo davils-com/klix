@@ -67,8 +67,11 @@ internal class Execution(
         val problems = line.problems + resolved.flatMap { value -> value.problems }
         if (problems.isNotEmpty()) return reported(line.command, problems)
         resolved.forEach { value -> value.bind() }
-        return acted(line.command)
+        val isSkippingPrompts = values.any { value -> value.isSkippingPromptsNow }
+        return acted(line.command, isPrompting = !isSkippingPrompts && canPrompt())
     }
+
+    private fun canPrompt(): Boolean = terminal.isInteractive && terminal.hasCursorControl && terminal.hasInput
 
     private fun reported(command: CommandSpec, problems: List<String>): ExitCode {
         val listed = problems.joinToString(separator = "") { problem -> "$errorLabel $problem\n" }
@@ -76,9 +79,9 @@ internal class Execution(
         return CommandExitCodes.USAGE
     }
 
-    private suspend fun acted(command: CommandSpec): ExitCode {
+    private suspend fun acted(command: CommandSpec, isPrompting: Boolean): ExitCode {
         val action = command.action ?: return usageOnly(command)
-        val outcome = attempted { RunScope(terminal).action() }
+        val outcome = attempted { RunScope(terminal = terminal, isPrompting = isPrompting).action() }
         return outcome.fold(
             onSuccess = { CommandExitCodes.SUCCESS },
             onFailure = { failure -> failed(command, failure) },

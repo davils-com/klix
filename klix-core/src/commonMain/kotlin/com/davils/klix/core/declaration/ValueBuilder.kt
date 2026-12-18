@@ -29,6 +29,7 @@ public class ValueBuilder<T> internal constructor() {
     private var description: String = ""
     private var environmentVariable: String? = null
     private var isSensitive: Boolean = false
+    private var isSkippingPrompts: Boolean = false
 
     /**
      * Sets the text that the help shows next to the value; it is escaped wherever it is shown.
@@ -67,6 +68,24 @@ public class ValueBuilder<T> internal constructor() {
         isSensitive = true
     }
 
-    internal fun details(): ValueDetails =
-        ValueDetails(description = description, environmentVariable = environmentVariable, isSensitive = isSensitive)
+    /**
+     * Makes the flag skip every prompt of its command and of the commands below it, such as `--yes`.
+     *
+     * When the flag is `true`, from the command line or from its environment variable, `ask`, `secret`, `confirm`,
+     * `select` and `multiSelect` of [com.davils.klix.core.RunScope] take their non-interactive answer without
+     * asking, as on a terminal that is not interactive. Only a flag may skip prompts; an argument or an option that
+     * declares it is refused when the commands are declared.
+     *
+     * @since 1.1.0
+     */
+    public fun skipsPrompts() {
+        isSkippingPrompts = true
+    }
+
+    internal fun details(): ValueDetails = ValueDetails(
+        description = description,
+        environmentVariable = environmentVariable,
+        isSensitive = isSensitive,
+        isSkippingPrompts = isSkippingPrompts,
+    )
 }

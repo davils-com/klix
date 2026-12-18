@@ -34,15 +34,20 @@ internal class RecordingTerminal(
 ) : Terminal {
     private val output: StringBuilder = StringBuilder()
     private val errors: StringBuilder = StringBuilder()
+    private var inputReadings: Int = 0
 
     val stdout: String get() = output.toString()
     val stderr: String get() = errors.toString()
+    val readings: Int get() = inputReadings
 
     override fun write(text: String) {
         output.append(text)
     }
 
-    override suspend fun <T> readingInput(block: suspend (input: Flow<String>) -> T): T = block(input.asFlow())
+    override suspend fun <T> readingInput(block: suspend (input: Flow<String>) -> T): T {
+        inputReadings += 1
+        return block(input.asFlow())
+    }
 
     override fun writeError(text: String) {
         errors.append(text)

@@ -53,6 +53,7 @@ internal fun commandProblems(
             nameProblems(label = label, path = path, version = version, values = values, subcommands = subcommands),
         )
         addAll(environmentProblems(label, values))
+        addAll(promptProblems(label, values))
     }
 }
 
@@ -158,6 +159,13 @@ private fun environmentProblems(label: String, values: List<ValueSpec<*, *>>): L
     }
     duplicatesOf(variables).forEach { variable ->
         add("Command $label reads the environment variable ${shown(variable)} for more than one value")
+    }
+}
+
+private fun promptProblems(label: String, values: List<ValueSpec<*, *>>): List<String> {
+    val skipping = values.filter { value -> value.details.isSkippingPrompts && value.kind != ValueKind.FLAG }
+    return skipping.map { value ->
+        "Command $label declares ${shown(value.displayName)} as skipping prompts, which only a flag may"
     }
 }
 
