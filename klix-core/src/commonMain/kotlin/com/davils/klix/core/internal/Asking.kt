@@ -40,18 +40,18 @@ internal suspend fun <T> asked(terminal: Terminal, prompt: Prompt<T>): T {
 
 private suspend fun <T> answerOf(terminal: Terminal, prompt: Prompt<T>, input: Flow<String>): PromptStep.Answered<T>? {
     var asking = prompt
-    var drawnLines = drawn(terminal, drawnBefore = 0, frame = prompt::frame)
+    var shownLines = drawn(terminal, shownBefore = emptyList(), frame = prompt::frame)
     val steps = keysOf(input).map { key -> asking.pressed(key) }
     val ended = steps.first { step ->
         val next = (step as? PromptStep.Asking<T>)?.prompt
         next?.let { shown ->
             asking = shown
-            drawnLines = drawn(terminal, drawnBefore = drawnLines, frame = shown::frame)
+            shownLines = drawn(terminal, shownBefore = shownLines, frame = shown::frame)
         }
         next == null
     }
     val answer = ended as? PromptStep.Answered<T>
-    drawn(terminal, drawnBefore = drawnLines) { _, _ -> listOf(asking.summary(answer?.value)) }
+    drawn(terminal, shownBefore = shownLines) { _, _ -> listOf(asking.summary(answer?.value)) }
     return answer
 }
 
@@ -61,14 +61,19 @@ private fun keysOf(input: Flow<String>): Flow<Key> = flow {
     emit(Key.END_OF_INPUT)
 }
 
-private fun drawn(terminal: Terminal, drawnBefore: Int, frame: (rows: Int, columns: Int) -> List<List<Span>>): Int {
+private fun drawn(
+    terminal: Terminal,
+    shownBefore: List<String>,
+    frame: (rows: Int, columns: Int) -> List<List<Span>>,
+): List<String> {
     val rows = terminal.rows
     val columns = terminal.columns
     val hasStyles = terminal.hasStyles
     val lines = frame(rows, columns).take((rows - 1).coerceAtLeast(1))
     val shown = lines.map { spans -> rendered(spans, columns = columns, hasStyles = hasStyles) }
-    terminal.write(cursorUp(drawnBefore) + LINE_START + ERASE_BELOW + shown.joinToString(separator = LINE_BREAK))
-    return lines.size
+    if (shown == shownBefore) return shownBefore
+    terminal.write(cursorUp(shownBefore.size) + LINE_START + ERASE_BELOW + shown.joinToString(separator = LINE_BREAK))
+    return shown
 }
 
 private fun cursorUp(drawnLines: Int): String = "\u001B[${drawnLines - 1}A".takeIf { drawnLines > 1 }.orEmpty()

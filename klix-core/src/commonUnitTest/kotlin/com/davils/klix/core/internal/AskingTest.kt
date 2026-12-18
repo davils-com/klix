@@ -91,6 +91,18 @@ class AskingTest : FunSpec({
                 ENDING
         }
 
+        test("draws a frame again only when a key changed it") {
+            val terminal = typing(UP_SEQUENCE, "a", DOWN_SEQUENCE, "\r")
+            val prompt = TextPrompt(question = "Name", isHidden = false, default = null, check = { null })
+
+            asked(terminal, prompt) shouldBe "a"
+
+            terminal.stdout shouldBe "$CLEAR? Name\n› " +
+                "\u001B[1A$CLEAR? Name\n› a" +
+                "\u001B[1A$CLEAR✔ Name · a" +
+                ENDING
+        }
+
         test("paints the frames on a terminal with styles") {
             val terminal = typing("n", hasStyles = true)
 

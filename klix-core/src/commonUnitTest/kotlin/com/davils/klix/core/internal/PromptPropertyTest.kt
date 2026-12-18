@@ -18,12 +18,15 @@ package com.davils.klix.core.internal
 import com.davils.klix.core.CommandExitCodes
 import com.davils.klix.core.fixture.RecordingTerminal
 import com.davils.klix.core.fixture.hostileTexts
+import com.davils.klix.core.fixture.prompting
 import com.davils.klix.core.fixture.redraws
 import com.davils.klix.core.fixture.withoutOwnSequences
 import com.davils.kore.testing.isSafeToShow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.Codepoint
+import io.kotest.property.arbitrary.alphanumeric
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
@@ -34,6 +37,7 @@ private const val MAX_FRAME_LINES: Int = SHORT_ROWS - 1
 private const val MAX_LINE_WIDTH: Int = NARROW_COLUMNS - 1
 private const val MAX_CHOICES: Int = 12
 private const val SECRET_LENGTH: Int = 4
+private const val MAX_SECRET_LENGTH: Int = 64
 private const val LINE_BREAK: String = "\n"
 private const val SECRET_DEFAULT: String = "s3cr3t-default"
 
@@ -124,6 +128,19 @@ class PromptPropertyTest : FunSpec({
             stdout shouldBe reference
             shown.contains(typed) shouldBe false
             shown.contains(SECRET_DEFAULT) shouldBe false
+        }
+    }
+
+    test("a secret typed key by key writes what typing nothing writes") {
+        val prompt = TextPrompt(question = "Token", isHidden = true, default = null, check = { null })
+        val reference = stdoutOf(prompting(listOf("\r")), prompt)
+
+        checkAll(Arb.string(minSize = 1, maxSize = MAX_SECRET_LENGTH, codepoints = Codepoint.alphanumeric())) { typed ->
+            val keys = typed.map { character -> character.toString() }
+
+            val stdout = stdoutOf(prompting(keys + "\r"), prompt)
+
+            stdout shouldBe reference
         }
     }
 
