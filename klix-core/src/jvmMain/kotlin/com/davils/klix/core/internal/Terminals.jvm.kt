@@ -18,24 +18,29 @@ package com.davils.klix.core.internal
 import com.davils.kore.core.processEnvironment
 import kotlin.time.Duration
 
-private const val END_OF_INPUT: String = "\u0004"
+private const val KERNEL32: String = "kernel32"
 
-internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
-    override val isInteractive: Boolean = System.console()?.isTerminal() == true
+internal actual fun standardDevice(): TerminalDevice = deviceOf(
+    isInteractive = System.console()?.isTerminal() == true,
+    environment = processEnvironment(),
+) {
+    consoleOf(osName = System.getProperty("os.name"), functionsOf = ::systemFunctions)
+}
 
-    private val osName: String? = System.getProperty("os.name")
+internal fun deviceOf(
+    isInteractive: Boolean,
+    environment: Map<String, String>,
+    console: () -> Console,
+): TerminalDevice = object : TerminalDevice {
+    private val backend: Lazy<Console> = lazy(console)
 
-    override val hasCursorControl: Boolean = hasCursorControl(
-        isInteractive = isInteractive,
-        osName = osName,
-        environment = processEnvironment(),
-    )
+    override val isInteractive: Boolean = isInteractive
 
-    override val hasStyles: Boolean = hasStyles(
-        isInteractive = isInteractive,
-        osName = osName,
-        environment = processEnvironment(),
-    )
+    override val hasCursorControl: Boolean by lazy {
+        isInteractive && cursorControlAllowed(environment) && backend.value.enableVirtualTerminal()
+    }
+
+    override val hasStyles: Boolean by lazy { hasCursorControl && stylesAllowed(environment) }
 
     override fun write(text: String) {
         System.out.print(text)
@@ -47,19 +52,20 @@ internal actual fun standardDevice(): TerminalDevice = object : TerminalDevice {
         System.err.flush()
     }
 
-    override fun enterRawMode(): Boolean = false
+    override fun enterRawMode(): Boolean = backend.value.enterRawMode()
 
-    override fun leaveRawMode() = Unit
+    override fun leaveRawMode() {
+        if (backend.isInitialized()) backend.value.leaveRawMode()
+    }
 
-    override fun read(timeout: Duration): String = END_OF_INPUT
+    override fun read(timeout: Duration): String? = backend.value.read(timeout)
 
-    override fun windowSize(): WindowSize? = null
+    override fun windowSize(): WindowSize? = backend.value.windowSize()
 }
 
-internal fun hasCursorControl(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean {
-    val isWindows = osName.orEmpty().startsWith("Windows")
-    return isInteractive && !isWindows && cursorControlAllowed(environment)
+internal fun consoleOf(osName: String?, functionsOf: (library: String?) -> ForeignFunctions): Console {
+    val name = osName.orEmpty()
+    if (name.startsWith("Windows")) return standardWindowsConsole(functionsOf(KERNEL32))
+    val layout = TermiosLayout.MACOS.takeIf { name.startsWith("Mac") } ?: TermiosLayout.LINUX
+    return PosixConsole(functions = functionsOf(null), layout = layout)
 }
-
-internal fun hasStyles(isInteractive: Boolean, osName: String?, environment: Map<String, String>): Boolean =
-    hasCursorControl(isInteractive, osName, environment) && stylesAllowed(environment)

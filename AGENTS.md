@@ -46,11 +46,21 @@ downloads anything itself.
   are the `expect` for it, with their `actual` in `src/linuxMain`, `src/macosMain` and `src/mingwMain`.
 - The standard terminal has cursor control, which lets klix hide the cursor and redraw lines, when `TERM` is not
   `dumb` and the target agrees, and shows colours on top of it when `NO_COLOR` is unset or empty. The target agrees: on
-  the JVM when the process has a terminal and does not run on Windows, which needs FFM; on Linux and macOS when the
-  standard output and the standard error are terminals; on Windows when `enableStyles` in `src/mingwMain/kotlin` could
-  switch on virtual terminal processing for both, a mode that stays on after the process, as cmd and PowerShell leave
-  it. `enableStyles` in `StandardStreams.kt` of `nativeMain` is its `expect`. The environment is checked first, so a
-  tool with `TERM=dumb` never changes the mode of a console; `NO_COLOR` does change it, for cursor control.
+  the JVM when the process has a terminal and, on Windows, `WindowsConsole.enableVirtualTerminal` could switch on
+  virtual terminal processing for both outputs; on Linux and macOS when the standard output and the standard error are
+  terminals; on Windows when `enableStyles` in `src/mingwMain/kotlin` could switch on virtual terminal processing for
+  both, a mode that stays on after the process, as cmd and PowerShell leave it. `enableStyles` in `StandardStreams.kt`
+  of `nativeMain` is its `expect`. The environment is checked first, so a tool with `TERM=dumb` never changes the mode
+  of a console; `NO_COLOR` does change it, for cursor control.
+- On the JVM, raw mode, the input and the size of the terminal go through FFM (`java.lang.foreign`) in
+  `src/jvmMain/kotlin`: `PosixConsole` with the `TermiosLayout` of Linux or macOS, chosen by `os.name`, and
+  `WindowsConsole` over `kernel32`. Every downcall goes through `ForeignFunctions`, so both backends are tested with
+  `FakeFunctions` on every host and against a real pseudo-terminal or console on their own host. The console is
+  created on first use, so a tool touches FFM only when it first enters raw mode or reads the size of the terminal,
+  or on Windows at its first style. A variadic C
+  function, such as `ioctl`, declares `ForeignFunction.firstVariadic`; Apple silicon reads a variadic argument passed
+  as a fixed one as garbage. The unit tests run on the class path with `--enable-native-access=ALL-UNNAMED`, set in
+  `klix.testing`, so their output stays free of the warning of the JVM.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.
 - JavaScript interop is written with `js("...")` or `@JsFun` in `src/wasmJsMain/kotlin` only, behind a file-level

@@ -146,6 +146,20 @@ Every text is escaped first, so `success`, `warning` and `fail` take plain text,
 `spinner("Generating files") { … }` turns a spinner on the standard error while its block suspends and returns what
 the block returns. Without a terminal it writes its label once as a line, so a build log still names the work.
 
+## Native access on the JVM
+
+On the JVM klix reads raw input and the size of the terminal, and on Windows switches on the styles of the console,
+through the foreign function API of the JDK. Grant it native access when you start the tool:
+
+```bash
+java --enable-native-access=com.davils.klix.core -p libs -m your.tool/your.tool.MainKt   # module path
+java --enable-native-access=ALL-UNNAMED -cp 'libs/*' your.tool.MainKt                  # class path
+```
+
+Without the flag the JVM warns on the first prompt, or on Windows on the first style, and a JVM started with
+`--illegal-native-access=deny` refuses the call. An executable JAR can declare `Enable-Native-Access: ALL-UNNAMED` in
+its manifest instead.
+
 ## Not in 1.1.0 yet
 
 Interactive prompts (text, secret, select, multi-select, confirm) that ask for a missing value, a terminal backend that

@@ -54,6 +54,7 @@ kreate {
             suites {
                 named("unitTest") {
                     nonJvmTargets = true
+                    jvmArgs.add("--enable-native-access=ALL-UNNAMED")
                     dependencies {
                         implementation(koreTesting)
                     }

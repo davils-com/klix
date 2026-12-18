@@ -145,10 +145,16 @@ public interface Terminal {
          * command behaves there as on a build server.
          *
          * It has cursor control when `TERM` is not `dumb` and the output reaches a terminal: on the JVM when the
-         * process has a terminal, except on Windows, where it has none yet; on Linux and macOS when the standard
-         * output and the standard error are terminals; on Windows when virtual terminal processing could be switched
-         * on for both consoles, a mode that stays on after the process ends. It has styles when it has cursor
-         * control and `NO_COLOR` is unset or empty. On WebAssembly it has neither.
+         * process has a terminal; on Linux and macOS when the standard output and the standard error are terminals;
+         * on Windows, on the JVM as on Kotlin/Native, when virtual terminal processing could also be switched on for
+         * both consoles, a mode that stays on after the process ends. It has styles when it has cursor control and
+         * `NO_COLOR` is unset or empty. On WebAssembly it has neither.
+         *
+         * On the JVM, raw mode, the input, the size of the terminal and, on Windows, cursor control go through the
+         * foreign function API of the JDK, to the C library on Linux and macOS and to `kernel32` on Windows. Start a
+         * tool with `--enable-native-access=com.davils.klix.core` on the module path or
+         * `--enable-native-access=ALL-UNNAMED` on the class path; otherwise the JVM warns on the first prompt, or on
+         * Windows on the first style, and a JVM started with `--illegal-native-access=deny` throws there instead.
          *
          * @return the terminal of the running process.
          * @since 1.0.0

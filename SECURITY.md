@@ -59,9 +59,13 @@ The following are **not** vulnerabilities in klix:
 
 - `Terminal.standard()` writes the text klix gives it as it is. On the JVM it is interactive when the process has a
   console that is a terminal, on Kotlin/Native when the standard input and the standard output are both terminals; on
-  Wasm it is never interactive. It shows styles only on a terminal and never when `NO_COLOR` is set; on the JVM on
-  Windows it shows none yet. Every text in a style is escaped first, so the input cannot write escape sequences of
-  its own. Raw mode and prompts are not part of 1.1.0.
+  Wasm it is never interactive. It shows styles only on a terminal and never when `NO_COLOR` is set. Every text in a
+  style is escaped first, so the input cannot write escape sequences of its own. Raw mode and prompts are not part of
+  1.1.0.
+- On the JVM, raw mode, the input and the size of the terminal, and on Windows cursor control, call the C library or
+  `kernel32` through the foreign function API of the JDK. A tool grants klix native access with
+  `--enable-native-access=com.davils.klix.core` on the module path or `ALL-UNNAMED` on the class path; on the class
+  path that grant covers every other library of the tool as well.
 - `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`. While the command runs it installs a
   shutdown of knot that restores the terminal when an interrupt ends the process; a tool that calls `Cli.execute`
   itself handles its signals and the restoration of the terminal on its own.
