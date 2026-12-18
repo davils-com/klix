@@ -23,6 +23,10 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val ENABLE_VIRTUAL_TERMINAL: String = "enableVirtualTerminal"
 private const val IOCTL: String = "ioctl"
+private const val LINUX: String = "Linux"
+private const val WINDOWS: String = "Windows 11"
+private const val AMD64: String = "amd64"
+private const val END_OF_INPUT: String = "\u0004"
 private const val FAKE_COLUMNS: Int = 100
 private const val LINUX_WINDOW_REQUEST: Long = 0x5413
 private const val MACOS_WINDOW_REQUEST: Long = 0x40087468
@@ -121,11 +125,42 @@ class TerminalsTest : FunSpec({
         }
     }
 
+    context("isNativeAccessEnabled") {
+        test("sees the native access that the test run grants to the class path") {
+            isNativeAccessEnabled() shouldBe true
+        }
+    }
+
+    context("without native access") {
+        test("refuses raw mode, knows no size and touches no foreign function on Linux") {
+            val device = deviceOf(isInteractive = true, environment = emptyMap()) {
+                consoleOf(osName = LINUX, osArch = AMD64, isNativeAccessEnabled = false, functionsOf = ::noFunctions)
+            }
+
+            val isRaw = device.enterRawMode()
+            device.leaveRawMode()
+
+            listOf(isRaw, device.windowSize(), device.read(1.milliseconds)) shouldBe listOf(false, null, END_OF_INPUT)
+            device.hasCursorControl shouldBe true
+        }
+
+        test("shows no cursor control and touches no foreign function on Windows") {
+            val device = deviceOf(isInteractive = true, environment = emptyMap()) {
+                consoleOf(osName = WINDOWS, osArch = AMD64, isNativeAccessEnabled = false, functionsOf = ::noFunctions)
+            }
+
+            val answers = listOf(device.hasCursorControl, device.hasStyles, device.enterRawMode())
+
+            answers shouldBe listOf(false, false, false)
+            device.windowSize() shouldBe null
+        }
+    }
+
     context("consoleOf") {
         test("chooses the Windows console on Windows") {
             val libraries = mutableListOf<String?>()
 
-            val console = consoleOf(osName = "Windows 11") { library ->
+            val console = consoleOf(osName = WINDOWS, osArch = AMD64, isNativeAccessEnabled = true) { library ->
                 libraries.add(library)
                 FakeFunctions()
             }
@@ -135,25 +170,51 @@ class TerminalsTest : FunSpec({
         }
 
         test("chooses the termios of macOS on a Mac") {
-            windowRequestOf("Mac OS X") shouldBe MACOS_WINDOW_REQUEST
+            val requests = listOf("aarch64", "x86_64").map { arch ->
+                windowRequestOf(osName = "Mac OS X", osArch = arch)
+            }
+
+            requests shouldBe listOf(MACOS_WINDOW_REQUEST, MACOS_WINDOW_REQUEST)
         }
 
-        test("chooses the termios of Linux everywhere else") {
-            listOf(windowRequestOf("Linux"), windowRequestOf(null)) shouldBe
-                listOf(LINUX_WINDOW_REQUEST, LINUX_WINDOW_REQUEST)
+        test("chooses the termios of Linux on x86_64 and aarch64") {
+            val requests = listOf(AMD64, "x86_64", "aarch64").map { arch ->
+                windowRequestOf(osName = LINUX, osArch = arch)
+            }
+
+            requests shouldBe List(size = 3) { LINUX_WINDOW_REQUEST }
+        }
+
+        test("refuses raw input on every other system and architecture") {
+            val systems = listOf(LINUX to "ppc64le", "FreeBSD" to AMD64, null to null)
+
+            val consoles = systems.map { (name, arch) ->
+                consoleOf(osName = name, osArch = arch, isNativeAccessEnabled = true, functionsOf = ::noFunctions)
+            }
+
+            consoles.map { console -> console is RefusingConsole } shouldBe listOf(true, true, true)
+            consoles.map { console -> console.enterRawMode() } shouldBe listOf(false, false, false)
+            consoles.map { console -> console.read(1.milliseconds) } shouldBe List(size = 3) { END_OF_INPUT }
+            consoles.map { console -> console.enableVirtualTerminal() } shouldBe listOf(true, true, true)
         }
 
         test("needs no foreign function to tell that a terminal interprets control sequences") {
             val functions = FakeFunctions()
 
-            consoleOf(osName = "Linux") { functions }.enableVirtualTerminal() shouldBe true
+            val console = consoleOf(osName = LINUX, osArch = AMD64, isNativeAccessEnabled = true) { functions }
+
+            console.enableVirtualTerminal() shouldBe true
             functions.calls shouldBe emptyList()
         }
     }
 })
 
-private fun windowRequestOf(osName: String?): Any {
+private fun windowRequestOf(osName: String, osArch: String): Any {
     val functions = FakeFunctions()
-    consoleOf(osName = osName) { library -> functions.takeIf { library == null } ?: FakeFunctions() }.windowSize()
+    val console = consoleOf(osName = osName, osArch = osArch, isNativeAccessEnabled = true) { functions }
+    console.windowSize()
     return functions.callsOf(IOCTL).single().arguments[1]
 }
+
+private fun noFunctions(library: String?): ForeignFunctions =
+    throw AssertionError("No foreign function may be used here, asked for ${library ?: "the C library"}")

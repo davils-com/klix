@@ -53,13 +53,14 @@ downloads anything itself.
   of `nativeMain` is its `expect`. The environment is checked first, so a tool with `TERM=dumb` never changes the mode
   of a console; `NO_COLOR` does change it, for cursor control.
 - On the JVM, raw mode, the input and the size of the terminal go through FFM (`java.lang.foreign`) in
-  `src/jvmMain/kotlin`: `PosixConsole` with the `TermiosLayout` of Linux or macOS, chosen by `os.name`, and
-  `WindowsConsole` over `kernel32`. Every downcall goes through `ForeignFunctions`, so both backends are tested with
+  `src/jvmMain/kotlin`: `PosixConsole` with the `TermiosLayout` of Linux on x86_64 and aarch64 or of macOS, chosen by
+  `os.name` and `os.arch`, and `WindowsConsole` over `kernel32`. klix uses FFM only when its own module has native
+  access (`Module.isNativeAccessEnabled`); without it, and on any other system, `consoleOf` gives a
+  `RefusingConsole`, which touches no native code, so the JVM never warns and never throws: no raw mode, no size, and
+  on Windows no cursor control. Every downcall goes through `ForeignFunctions`, so both backends are tested with
   `FakeFunctions` on every host and against a real pseudo-terminal or console on their own host. The console is
-  created on first use, so a tool touches FFM only when it first enters raw mode or reads the size of the terminal,
-  or on Windows at its first style. A variadic C
-  function, such as `ioctl`, declares `ForeignFunction.firstVariadic`; Apple silicon reads a variadic argument passed
-  as a fixed one as garbage. The unit tests run on the class path with `--enable-native-access=ALL-UNNAMED`, set in
+  created on first use. A variadic C function, such as `ioctl`, declares `ForeignFunction.firstVariadic`; Apple silicon
+  reads a variadic argument passed as a fixed one as garbage. The unit tests run on the class path with `--enable-native-access=ALL-UNNAMED`, set in
   `klix.testing`, so their output stays free of the warning of the JVM.
 - On `wasmJs` the standard terminal is never interactive and `execute` returns the exit code; ending a process is up
   to the host.

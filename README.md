@@ -149,16 +149,18 @@ the block returns. Without a terminal it writes its label once as a line, so a b
 ## Native access on the JVM
 
 On the JVM klix reads raw input and the size of the terminal, and on Windows switches on the styles of the console,
-through the foreign function API of the JDK. Grant it native access when you start the tool:
+through the foreign function API of the JDK, but only when the tool grants klix native access:
 
 ```bash
 java --enable-native-access=com.davils.klix.core -p libs -m your.tool/your.tool.MainKt   # module path
 java --enable-native-access=ALL-UNNAMED -cp 'libs/*' your.tool.MainKt                  # class path
 ```
 
-Without the flag the JVM warns on the first prompt, or on Windows on the first style, and a JVM started with
-`--illegal-native-access=deny` refuses the call. An executable JAR can declare `Enable-Native-Access: ALL-UNNAMED` in
-its manifest instead.
+An executable JAR started with `java -jar` can declare `Enable-Native-Access: ALL-UNNAMED` in its manifest instead.
+Without the grant klix never calls native code, so the JVM never warns: the standard terminal reads no input, so a
+prompt takes its non-interactive answer, it reports the default size of 80 x 24, and on Windows it shows no styles.
+Raw input on the JVM covers Linux on x86_64 and aarch64, macOS and Windows; on any other system the terminal reads no
+input and reports the default size.
 
 ## Not in 1.1.0 yet
 

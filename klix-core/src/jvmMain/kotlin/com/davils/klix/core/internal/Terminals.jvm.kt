@@ -20,11 +20,23 @@ import kotlin.time.Duration
 
 private const val KERNEL32: String = "kernel32"
 
+private val linuxArchitectures: Set<String> = setOf("amd64", "x86_64", "aarch64")
+
 internal actual fun standardDevice(): TerminalDevice = deviceOf(
     isInteractive = System.console()?.isTerminal() == true,
     environment = processEnvironment(),
 ) {
-    consoleOf(osName = System.getProperty("os.name"), functionsOf = ::systemFunctions)
+    consoleOf(
+        osName = System.getProperty("os.name"),
+        osArch = System.getProperty("os.arch"),
+        isNativeAccessEnabled = isNativeAccessEnabled(),
+        functionsOf = ::systemFunctions,
+    )
+}
+
+internal fun isNativeAccessEnabled(): Boolean {
+    val module = Console::class.java.module
+    return module.isNativeAccessEnabled
 }
 
 internal fun deviceOf(
@@ -63,9 +75,31 @@ internal fun deviceOf(
     override fun windowSize(): WindowSize? = backend.value.windowSize()
 }
 
-internal fun consoleOf(osName: String?, functionsOf: (library: String?) -> ForeignFunctions): Console {
+internal fun consoleOf(
+    osName: String?,
+    osArch: String?,
+    isNativeAccessEnabled: Boolean,
+    functionsOf: (library: String?) -> ForeignFunctions,
+): Console {
     val name = osName.orEmpty()
-    if (name.startsWith("Windows")) return standardWindowsConsole(functionsOf(KERNEL32))
-    val layout = TermiosLayout.MACOS.takeIf { name.startsWith("Mac") } ?: TermiosLayout.LINUX
-    return PosixConsole(functions = functionsOf(null), layout = layout)
+    val isWindows = name.startsWith("Windows")
+    if (!isNativeAccessEnabled) return RefusingConsole(isVirtualTerminal = !isWindows)
+    return nativeConsoleOf(isWindows = isWindows, osName = name, osArch = osArch, functionsOf = functionsOf)
+}
+
+private fun nativeConsoleOf(
+    isWindows: Boolean,
+    osName: String,
+    osArch: String?,
+    functionsOf: (library: String?) -> ForeignFunctions,
+): Console {
+    if (isWindows) return standardWindowsConsole(functionsOf(KERNEL32))
+    val layout = termiosLayoutOf(osName = osName, osArch = osArch)
+    return layout?.let { known -> PosixConsole(functions = functionsOf(null), layout = known) }
+        ?: RefusingConsole(isVirtualTerminal = true)
+}
+
+private fun termiosLayoutOf(osName: String, osArch: String?): TermiosLayout? {
+    if (osName.startsWith("Mac")) return TermiosLayout.MACOS
+    return TermiosLayout.LINUX.takeIf { osName == "Linux" && osArch in linuxArchitectures }
 }

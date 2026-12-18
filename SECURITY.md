@@ -63,9 +63,10 @@ The following are **not** vulnerabilities in klix:
   style is escaped first, so the input cannot write escape sequences of its own. Raw mode and prompts are not part of
   1.1.0.
 - On the JVM, raw mode, the input and the size of the terminal, and on Windows cursor control, call the C library or
-  `kernel32` through the foreign function API of the JDK. A tool grants klix native access with
-  `--enable-native-access=com.davils.klix.core` on the module path or `ALL-UNNAMED` on the class path; on the class
-  path that grant covers every other library of the tool as well.
+  `kernel32` through the foreign function API of the JDK, and only when the tool grants klix native access with
+  `--enable-native-access=com.davils.klix.core` on the module path, `ALL-UNNAMED` on the class path or
+  `Enable-Native-Access: ALL-UNNAMED` in the manifest of an executable JAR. On the class path that grant covers every
+  other library of the tool as well. Without it klix calls no native code and reads no input.
 - `Cli.main` on the JVM and on Kotlin/Native ends the process with `exitProcess`. While the command runs it installs a
   shutdown of knot that restores the terminal when an interrupt ends the process; a tool that calls `Cli.execute`
   itself handles its signals and the restoration of the terminal on its own.

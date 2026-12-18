@@ -151,10 +151,13 @@ public interface Terminal {
          * `NO_COLOR` is unset or empty. On WebAssembly it has neither.
          *
          * On the JVM, raw mode, the input, the size of the terminal and, on Windows, cursor control go through the
-         * foreign function API of the JDK, to the C library on Linux and macOS and to `kernel32` on Windows. Start a
-         * tool with `--enable-native-access=com.davils.klix.core` on the module path or
-         * `--enable-native-access=ALL-UNNAMED` on the class path; otherwise the JVM warns on the first prompt, or on
-         * Windows on the first style, and a JVM started with `--illegal-native-access=deny` throws there instead.
+         * foreign function API of the JDK, to the C library on Linux on x86_64 and aarch64 and on macOS and to
+         * `kernel32` on Windows, and only when the tool grants klix native access: with
+         * `--enable-native-access=com.davils.klix.core` on the module path, `--enable-native-access=ALL-UNNAMED` on
+         * the class path or `Enable-Native-Access: ALL-UNNAMED` in the manifest of a JAR started with `java -jar`.
+         * Without the grant, or on any other system, it never calls native code and the JVM never warns: it reads no
+         * input, so [readingInput] throws an [IllegalStateException] and a prompt takes its non-interactive answer,
+         * its size is the default, and on Windows it has no cursor control and no styles.
          *
          * @return the terminal of the running process.
          * @since 1.0.0
