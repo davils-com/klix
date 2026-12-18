@@ -17,8 +17,24 @@ package com.davils.klix.core.internal
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.Codepoint
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.map
+import io.kotest.property.arbitrary.string
+import io.kotest.property.checkAll
 
 private const val THREE_BYTES: Int = 3
+
+private const val MAX_CHARACTERS: Int = 12
+
+private val characters: List<Int> = listOf(0x61, 0x7F, 0xE9, 0x20AC, 0x1F600, 0xFFFD)
+
+private val texts: Arb<String> = Arb.string(
+    minSize = 0,
+    maxSize = MAX_CHARACTERS,
+    codepoints = Arb.element(characters).map { value -> Codepoint(value) },
+)
 
 class Utf8DecoderTest : FunSpec({
     context("decoded") {
@@ -52,6 +68,29 @@ class Utf8DecoderTest : FunSpec({
 
         test("does not hold back a lone continuation byte") {
             Utf8Decoder().decoded(byteArrayOf(0x80.toByte())) shouldBe "\uFFFD"
+        }
+
+        test("decodes text split at every byte as if it came whole") {
+            checkAll(texts) { text ->
+                val bytes = text.encodeToByteArray()
+
+                for (split in 0..bytes.size) {
+                    val decoder = Utf8Decoder()
+                    val first = decoder.decoded(bytes.copyOfRange(fromIndex = 0, toIndex = split))
+                    val second = decoder.decoded(bytes.copyOfRange(fromIndex = split, toIndex = bytes.size))
+
+                    first + second shouldBe text
+                }
+            }
+        }
+
+        test("decodes text split into single bytes as if it came whole") {
+            checkAll(texts) { text ->
+                val decoder = Utf8Decoder()
+                val parts = text.encodeToByteArray().map { byte -> decoder.decoded(byteArrayOf(byte)) }
+
+                parts.joinToString(separator = "") shouldBe text
+            }
         }
 
         test("decodes an empty chunk to nothing") {

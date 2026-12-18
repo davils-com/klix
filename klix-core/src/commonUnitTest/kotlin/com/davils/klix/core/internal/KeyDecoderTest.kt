@@ -18,6 +18,9 @@ package com.davils.klix.core.internal
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
+import io.kotest.property.arbitrary.Codepoint
+import io.kotest.property.arbitrary.element
+import io.kotest.property.arbitrary.map
 import io.kotest.property.arbitrary.string
 import io.kotest.property.checkAll
 
@@ -25,6 +28,28 @@ private const val CONTROL_INTRODUCER: String = "\u001B["
 private const val LIMIT_PARAMETERS: Int = 14
 private const val PAST_LIMIT_PARAMETERS: Int = 20
 private const val FIRST_PRINTABLE: Char = '\u0020'
+private const val MAX_WHOLE_LENGTH: Int = 16
+
+private val interestingCodepoints: List<Int> = listOf(
+    0x1B, 0x5B, 0x4F, 0x41, 0x42, 0x43, 0x3B, 0x31, 0x78, 0x20, 0x0D, 0x0A, 0x7F, 0x08, 0x03, 0x04, 0x09, 0x07,
+    0x00, 0x1F, 0x80, 0x9B, 0x9F, 0xE9, 0x1F600,
+)
+
+private val interestingStrings: Arb<String> = Arb.string(
+    minSize = 0,
+    maxSize = MAX_WHOLE_LENGTH,
+    codepoints = Arb.element(interestingCodepoints).map { value -> Codepoint(value) },
+)
+
+private fun mergedText(keys: List<Key>): List<Key> = keys.fold(emptyList(), ::withMerged)
+
+private fun withMerged(merged: List<Key>, key: Key): List<Key> {
+    val last = merged.lastOrNull()
+    val isTextAfterText = last != null && last.kind == KeyKind.TEXT && key.kind == KeyKind.TEXT
+    if (!isTextAfterText) return merged + key
+    return merged.dropLast(1) + Key.text(last.text + key.text)
+}
+
 private val deleteThroughC1: CharRange = '\u007F'..'\u009F'
 
 class KeyDecoderTest : FunSpec({
@@ -133,8 +158,29 @@ class KeyDecoderTest : FunSpec({
             decoder.decoded("Bok") shouldBe listOf(Key.DOWN, Key.text("ok"))
         }
 
+        test("decodes input split at any point as if it came whole") {
+            checkAll(interestingStrings) { input ->
+                val whole = mergedText(KeyDecoder().decoded(input))
+
+                for (split in 0..input.length) {
+                    val decoder = KeyDecoder()
+                    val first = decoder.decoded(input.substring(startIndex = 0, endIndex = split))
+                    val second = decoder.decoded(input.substring(startIndex = split))
+
+                    mergedText(first + second) shouldBe whole
+                }
+            }
+        }
+
+        test("keeps a lone escape for a letter in the next chunk") {
+            val decoder = KeyDecoder()
+
+            decoder.decoded("\u001B") shouldBe emptyList()
+            decoder.decoded("x") shouldBe listOf(Key.text("x"))
+        }
+
         test("never gives text with a control character or an empty text") {
-            checkAll(Arb.string()) { chunk ->
+            checkAll(interestingStrings) { chunk ->
                 val keys = KeyDecoder().decoded(chunk)
                 val texts = keys.filter { key -> key.kind == KeyKind.TEXT }
 
