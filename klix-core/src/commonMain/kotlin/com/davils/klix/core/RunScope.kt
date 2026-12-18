@@ -171,8 +171,7 @@ public class RunScope internal constructor(
      * of the input cancels it and ends the command with [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
-     * as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
      *
      * @param question the question, a single line, such as `Project name`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -194,8 +193,7 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
-     * as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
      *
      * @param question the question, a single line, such as `Access token`.
      * @param default the answer to an empty input and the answer where nobody can answer, or `null` for none.
@@ -214,8 +212,7 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
-     * as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
      *
      * @param question the question, a single line, such as `Create the project?`.
      * @param default the answer to Enter and the answer where nobody can answer.
@@ -235,8 +232,7 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
-     * as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
      *
      * @param question the question, a single line, such as `Template`.
      * @param choices the choices, in the order they are shown; at least one.
@@ -265,8 +261,7 @@ public class RunScope internal constructor(
      * [CommandExitCodes.CANCELLED], 130.
      *
      * It reads what the user types on the thread of the caller, which it blocks for at most 50 ms between two
-     * checks for cancellation, so a cancelled command ends within 50 ms. On WebAssembly it never asks and answers
-     * as where nobody can answer.
+     * checks for cancellation. On WebAssembly it never asks and answers as where nobody can answer.
      *
      * @param question the question, a single line, such as `Features`.
      * @param choices the choices, in the order they are shown; at least one.
