@@ -18,5 +18,8 @@ package com.davils.klix.core.internal
 internal enum class Request {
     RUN,
     HELP,
+    USAGE,
     VERSION,
+    INFORMATION,
+    COMPLETION,
 }

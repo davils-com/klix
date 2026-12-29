@@ -15,13 +15,12 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Message
 import com.davils.klix.core.Style
 
-private const val MULTI_SELECT_HINT: String = "  ↑/↓ space enter"
 private const val TOGGLE: String = " "
 private const val CHOSEN_MARK: String = "◉"
 private const val NOT_CHOSEN_MARK: String = "◯"
-private const val NONE: String = "none"
 private const val LABEL_SEPARATOR: String = ", "
 
 internal class MultiSelectPrompt(
@@ -29,6 +28,7 @@ internal class MultiSelectPrompt(
     private val choices: List<String>,
     private val cursor: Int = 0,
     private val chosen: Set<Int>,
+    private val wording: Wording = Wording(),
 ) : Prompt<List<Int>> {
     init {
         requireSelectable(choices = choices, cursor = cursor)
@@ -48,7 +48,7 @@ internal class MultiSelectPrompt(
 
     override fun frame(rows: Int, columns: Int): List<List<Span>> {
         val size = pageSize(rows)
-        val hint = Span(text = MULTI_SELECT_HINT, styles = listOf(Style.DIM))
+        val hint = Span(text = "  ${wording.text(Message.MULTI_SELECT_HINT)}", styles = listOf(Style.DIM))
         val hints = listOf(hint) + positionHints(cursor, count = choices.size, size = size)
         val lines = pageOf(cursor, count = choices.size, size = size).map { index -> choiceLine(index) }
         return listOf(questionLine(question, hints)) + lines
@@ -73,7 +73,7 @@ internal class MultiSelectPrompt(
     }
 
     private fun summarised(indices: List<Int>): Span {
-        if (indices.isEmpty()) return Span(text = NONE, styles = listOf(Style.DIM))
+        if (indices.isEmpty()) return Span(text = wording.text(Message.NOTHING_CHOSEN), styles = listOf(Style.DIM))
         return answerSpan(indices.joinToString(separator = LABEL_SEPARATOR) { index -> choices[index] })
     }
 
@@ -90,6 +90,11 @@ internal class MultiSelectPrompt(
         return chosen + cursor
     }
 
-    private fun changed(cursor: Int, chosen: Set<Int>): MultiSelectPrompt =
-        MultiSelectPrompt(question = question, choices = choices, cursor = cursor, chosen = chosen)
+    private fun changed(cursor: Int, chosen: Set<Int>): MultiSelectPrompt = MultiSelectPrompt(
+        question = question,
+        choices = choices,
+        cursor = cursor,
+        chosen = chosen,
+        wording = wording,
+    )
 }

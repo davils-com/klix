@@ -15,11 +15,11 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Message
 import com.davils.klix.core.Style
 
 internal const val PAGE_SIZE: Int = 7
 
-private const val SELECT_HINT: String = "  ↑/↓ enter"
 private const val CURSOR_MARK: String = "❯ "
 private const val NO_CURSOR_MARK: String = "  "
 private const val QUESTION_ROWS: Int = 2
@@ -28,6 +28,7 @@ internal class SelectPrompt(
     private val question: String,
     private val choices: List<String>,
     private val cursor: Int,
+    private val wording: Wording = Wording(),
 ) : Prompt<Int> {
     init {
         requireSelectable(choices = choices, cursor = cursor)
@@ -44,7 +45,7 @@ internal class SelectPrompt(
 
     override fun frame(rows: Int, columns: Int): List<List<Span>> {
         val size = pageSize(rows)
-        val hint = Span(text = SELECT_HINT, styles = listOf(Style.DIM))
+        val hint = Span(text = "  ${wording.text(Message.SELECT_HINT)}", styles = listOf(Style.DIM))
         val hints = listOf(hint) + positionHints(cursor, count = choices.size, size = size)
         val lines = pageOf(cursor, count = choices.size, size = size).map { index -> choiceLine(index) }
         return listOf(questionLine(question, hints)) + lines
@@ -53,8 +54,12 @@ internal class SelectPrompt(
     override fun summary(answer: Int?): List<Span> =
         summaryLine(question, answer = answer?.let { index -> answerSpan(choices[index]) })
 
-    private fun movedBy(key: Key): SelectPrompt =
-        SelectPrompt(question = question, choices = choices, cursor = moved(cursor, key = key, count = choices.size))
+    private fun movedBy(key: Key): SelectPrompt = SelectPrompt(
+        question = question,
+        choices = choices,
+        cursor = moved(cursor, key = key, count = choices.size),
+        wording = wording,
+    )
 
     private fun choiceLine(index: Int): List<Span> {
         if (index == cursor) return listOf(Span(text = CURSOR_MARK + choices[index], styles = listOf(Style.CYAN)))

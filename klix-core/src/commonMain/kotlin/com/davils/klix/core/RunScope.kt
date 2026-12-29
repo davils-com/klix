@@ -19,14 +19,16 @@ package com.davils.klix.core
 
 import com.davils.klix.core.internal.CommandFailure
 import com.davils.klix.core.internal.ConfirmPrompt
-import com.davils.klix.core.internal.EMPTY_ANSWER
 import com.davils.klix.core.internal.MultiSelectPrompt
+import com.davils.klix.core.internal.PROGRESS_INTERVAL
 import com.davils.klix.core.internal.Prompt
 import com.davils.klix.core.internal.SPINNER_INTERVAL
 import com.davils.klix.core.internal.SelectPrompt
 import com.davils.klix.core.internal.TextPrompt
+import com.davils.klix.core.internal.Wording
 import com.davils.klix.core.internal.asked
 import com.davils.klix.core.internal.painted
+import com.davils.klix.core.internal.progressing
 import com.davils.klix.core.internal.requireSelectable
 import com.davils.klix.core.internal.spinning
 import com.davils.knot.shutdown.exit.ExitCode
@@ -57,6 +59,7 @@ public class RunScope internal constructor(
      */
     public val terminal: Terminal,
     private val isPrompting: Boolean = false,
+    private val wording: Wording = Wording(),
 ) {
     /**
      * Ends the command with [message] on the standard error and [exitCode].
@@ -225,7 +228,9 @@ public class RunScope internal constructor(
      * @since 1.1.0
      */
     public suspend fun confirm(question: String, default: Boolean): Boolean =
-        answered(question = question, default = default) { ConfirmPrompt(question = question, default = default) }
+        answered(question = question, default = default) {
+            ConfirmPrompt(question = question, default = default, wording = wording)
+        }
 
     /**
      * Asks [question] and returns the one of [choices] the user selects with the arrow keys and Enter.
@@ -252,7 +257,7 @@ public class RunScope internal constructor(
         val shown = choices.immutableList()
         val cursor = cursorOf(choices = shown, default = default)
         val index = answered(question = question, default = cursor.takeIf { default != null }) {
-            SelectPrompt(question = question, choices = shown, cursor = cursor)
+            SelectPrompt(question = question, choices = shown, cursor = cursor, wording = wording)
         }
         return shown[index]
     }
@@ -284,26 +289,89 @@ public class RunScope internal constructor(
         requireSelectable(choices = shown, cursor = 0)
         val chosen = default.map { choice -> shown.indexOf(choice) }.toSet()
         val indices = answered(question = question, default = chosen.sorted()) {
-            MultiSelectPrompt(question = question, choices = shown, chosen = chosen)
+            MultiSelectPrompt(question = question, choices = shown, chosen = chosen, wording = wording)
         }
         return indices.map { index -> shown[index] }.immutableList()
     }
 
+    /**
+     * Asks for a new secret twice, until both answers are the same, without showing what is typed.
+     *
+     * @param question the question of the first prompt.
+     * @param repeated the question of the second prompt.
+     * @return the secret, never empty.
+     * @since 1.1.0
+     */
+    public suspend fun newSecret(question: String, repeated: String): String {
+        var problem: String? = null
+        while (true) {
+            val hint = problem
+            val first = answered(question = question, default = null) { newSecretPrompt(question, hint) }
+            val second = answered(question = repeated, default = null) { newSecretPrompt(repeated, problem = null) }
+            if (first == second) return first
+            problem = wording.text(Message.ANSWERS_DIFFER)
+        }
+    }
+
+    /**
+     * Shows how much of some work is done while [block] does it.
+     *
+     * On an interactive terminal with cursor control a bar and the share in percent are redrawn on the standard error
+     * and removed at the end; elsewhere the label is written once, so a log holds one line. For work whose amount is
+     * unknown there is [spinner].
+     *
+     * @param T the type of the result.
+     * @param label what is being done; klix escapes it.
+     * @param total how much there is to do, such as a number of files or bytes, positive.
+     * @param block the work, which calls [ProgressScope.advance].
+     * @return the result of [block].
+     * @throws IllegalArgumentException if [total] is not positive.
+     * @since 1.1.0
+     */
+    public suspend fun <T> progress(label: String, total: Long, block: suspend ProgressScope.() -> T): T =
+        progressing(terminal = terminal, label = label, total = total, interval = PROGRESS_INTERVAL, block = block)
+
+    /**
+     * Writes a table to the standard output: a line of headings and a line for every row.
+     *
+     * The columns are as wide as their widest cell. On an interactive terminal the widest ones are narrowed until the
+     * table fits, and a cell that is cut ends with `…`; elsewhere every cell is whole.
+     *
+     * @param block the columns and the rows.
+     * @throws IllegalArgumentException if the table has no column or breaks a rule of [TableScope].
+     * @since 1.1.0
+     */
+    public fun table(block: TableScope.() -> Unit) {
+        val scope = TableScope()
+        scope.block()
+        scope.build().writeTo(terminal)
+    }
+
+    private fun newSecretPrompt(question: String, problem: String?): Prompt<String> = TextPrompt(
+        question = question,
+        isHidden = true,
+        default = null,
+        problem = problem,
+        wording = wording,
+    ) { input -> wording.text(Message.ANSWER_NEEDED).takeIf { input.isEmpty() } }
+
     private suspend fun typed(question: String, default: String?, isHidden: Boolean): String {
         require(default == null || default.isNotEmpty()) { EMPTY_DEFAULT }
         return answered(question = question, default = default) {
-            TextPrompt(question = question, isHidden = isHidden, default = default) { input ->
-                EMPTY_ANSWER.takeIf { input.isEmpty() && default == null }
+            TextPrompt(question = question, isHidden = isHidden, default = default, wording = wording) { input ->
+                wording.text(Message.ANSWER_NEEDED).takeIf { input.isEmpty() && default == null }
             }
         }
     }
 
+    private fun unanswerable(question: String): CommandFailure = CommandFailure(
+        reason = wording.text(Message.NO_TERMINAL, "question" to SafeText.quoted(question)),
+        exitCode = CommandExitCodes.FAILURE,
+    )
+
     private suspend fun <T : Any> answered(question: String, default: T?, prompt: () -> Prompt<T>): T {
-        if (isPrompting) return asked(terminal = terminal, prompt = prompt())
-        return default ?: throw CommandFailure(
-            reason = "cannot ask ${SafeText.quoted(question)} without an interactive terminal",
-            exitCode = CommandExitCodes.FAILURE,
-        )
+        if (isPrompting) return asked(terminal = terminal, prompt = prompt(), wording = wording)
+        return default ?: throw unanswerable(question)
     }
 }
 

@@ -13,120 +13,138 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(DavilsInternal::class)
-
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Limits
-import com.davils.kore.core.annotation.DavilsInternal
-import com.davils.kore.core.arguments.conversion.ChoiceConverter
-import com.davils.kore.core.arguments.conversion.ConversionException
-import com.davils.kore.core.failure.isolated
-import com.davils.kore.core.text.SafeText
+import com.davils.klix.core.Message
+import com.davils.klix.core.ValueSource
+import com.davils.klix.core.ValueSourceKey
+import com.davils.kore.core.failure.attempted
 
-private const val FLAG_TEXT: String = "true"
-private const val ARGUMENT_NOUN: String = "argument"
-private const val OPTION_NOUN: String = "option"
+internal class ValueResolving(
+    private val line: CommandLine,
+    private val environment: Map<String, String>,
+    private val settings: TreeSettings,
+) {
+    private val wording: Wording = settings.wording
+    private val converting: ValueConverting = ValueConverting(wording)
+    private val failedSources: MutableSet<ValueSource> = mutableSetOf()
 
-internal fun <T : Any, R> resolved(
-    spec: ValueSpec<T, R>,
-    given: List<String>?,
-    environment: Map<String, String>,
-    isPrompting: Boolean,
-): ResolvedValue {
-    if (given != null) return fromCommandLine(spec, given)
-    val isAsking = isPrompting && spec.details.question != null
-    return fromEnvironment(spec = spec, environment = environment, isAsking = isAsking)
-}
+    suspend fun <T : Any, R> resolved(
+        command: CommandSpec,
+        spec: ValueSpec<T, R>,
+        isPrompting: Boolean,
+    ): ResolvedValue {
+        val given = fromCommandLine(command, spec) ?: fromVariable(command, spec) ?: fromSources(command, spec)
+        return given ?: withoutValue(spec, isAsking = isPrompting && spec.details.question != null)
+    }
 
-private fun <T : Any, R> fromEnvironment(
-    spec: ValueSpec<T, R>,
-    environment: Map<String, String>,
-    isAsking: Boolean,
-): ResolvedValue {
-    val variable = spec.details.environmentVariable ?: return fromDefault(spec, isAsking)
-    return fromVariable(spec = spec, variable = variable, raw = environment[variable], isAsking = isAsking)
-}
+    private suspend fun <T : Any, R> fromCommandLine(command: CommandSpec, spec: ValueSpec<T, R>): ResolvedValue? {
+        val raw = line.raw[spec] ?: return null
+        val implied = spec.fallbacks.implied.takeIf { spec in line.implied }
+        val converted = implied?.let { value -> Converted(values = listOf(value), problems = emptyList()) }
+            ?: converting.converted(spec, texts = textsOf(spec, raw), origin = null)
+        val exposure = exposureWarning(command, spec).takeIf { implied == null }
+        return given(spec, converted, warnings = listOfNotNull(exposure))
+    }
 
-private fun <T : Any, R> fromVariable(
-    spec: ValueSpec<T, R>,
-    variable: String,
-    raw: String?,
-    isAsking: Boolean,
-): ResolvedValue {
-    if (raw.isNullOrEmpty()) return fromDefault(spec, isAsking)
-    val overlong = "the environment variable ${shown(variable)} is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"
-    return refused(overlong).takeIf { raw.length > Limits.MAX_ARGUMENT_LENGTH }
-        ?: converted(spec = spec, texts = listOf(raw), origin = environmentOrigin(variable))
-}
+    private suspend fun <T : Any, R> fromVariable(command: CommandSpec, spec: ValueSpec<T, R>): ResolvedValue? {
+        val variable = command.variableOf(spec)
+        val raw = environment[variable].orEmpty()
+        if (variable == null || raw.isEmpty()) return null
+        val name = "variable" to shown(variable)
+        val tooLong = wording.text(Message.VARIABLE_TOO_LONG, name, "limit" to Limits.MAX_ARGUMENT_LENGTH)
+        val refused = refused(spec, tooLong).takeIf { raw.length > Limits.MAX_ARGUMENT_LENGTH }
+        return refused ?: fromText(spec, raw, origin = wording.text(Message.ENVIRONMENT_VARIABLE, name))
+    }
 
-private fun refused(problem: String): ResolvedValue = ResolvedValue(
-    problems = listOf(problem),
-    warnings = emptyList(),
-) {}
+    private suspend fun <T : Any, R> fromText(spec: ValueSpec<T, R>, text: String, origin: String): ResolvedValue =
+        given(spec, converting.converted(spec, texts = listOf(text), origin = origin))
 
-private fun <T : Any, R> fromCommandLine(spec: ValueSpec<T, R>, given: List<String>): ResolvedValue {
-    val texts = given.takeUnless { spec.kind == ValueKind.FLAG } ?: listOf(FLAG_TEXT)
-    val converted = converted(spec = spec, texts = texts, origin = "")
-    return ResolvedValue(
-        problems = converted.problems,
-        warnings = listOfNotNull(exposureWarning(spec)),
-        isSkippingPrompts = converted.isSkippingPrompts,
-        binding = converted::bind,
-    )
-}
+    private suspend fun <T : Any, R> fromSources(command: CommandSpec, spec: ValueSpec<T, R>): ResolvedValue? {
+        if (!spec.isSourced) return null
+        val key = ValueSourceKey(command = command.path.drop(1), option = spec.displayName)
+        val sources = settings.sources.filterNot { source -> source in failedSources }
+        return sources.firstNotNullOfOrNull { source -> fromSource(source, key, spec) }
+    }
 
-private fun <T : Any, R> converted(spec: ValueSpec<T, R>, texts: List<String>, origin: String): ResolvedValue {
-    val results = texts.map { raw -> raw to isolated { spec.converter.convert(raw) } }
-    val problems = results.mapNotNull { (raw, result) ->
-        result.exceptionOrNull()?.let { failure ->
-            invalidValue(
-                spec = spec,
-                raw = raw,
-                failure = failure,
-                origin = origin,
-            )
+    private suspend fun <T : Any, R> fromSource(
+        source: ValueSource,
+        key: ValueSourceKey,
+        spec: ValueSpec<T, R>,
+    ): ResolvedValue? {
+        val read = attempted { source.read(key)?.take(Limits.MAX_REPEATS + 1) }
+        val texts = read.getOrNull().orEmpty()
+        val name = "source" to shown(source.name)
+        val option = "option" to shown(spec.displayName)
+        if (read.isFailure) failedSources += source
+        val problem = listOfNotNull(
+            Message.SOURCE_FAILED.takeIf { read.isFailure },
+            Message.SOURCE_TOO_LARGE.takeIf { isTooLarge(spec, texts) },
+        ).firstOrNull()
+        val refused = problem?.let { message -> refused(spec, wording.text(message, name, option)) }
+        val origin = wording.text(Message.VALUE_SOURCE, name)
+        return refused ?: texts.takeIf { it.isNotEmpty() }?.let { found ->
+            given(spec, converting.converted(spec, found, origin))
         }
     }
-    val values = results.mapNotNull { (_, result) -> result.getOrNull() }
-    val isSkippingPrompts = spec.details.isSkippingPrompts && values.singleOrNull() == true
-    return ResolvedValue(problems = problems, warnings = emptyList(), isSkippingPrompts = isSkippingPrompts) {
-        spec.bind(values)
+
+    private fun <T : Any, R> withoutValue(spec: ValueSpec<T, R>, isAsking: Boolean): ResolvedValue {
+        val values = listOfNotNull(spec.default)
+        val origin = listOfNotNull(
+            ValueOrigin.AWAITED.takeIf { isAsking },
+            ValueOrigin.DERIVED.takeIf { spec.kind == ValueKind.DERIVED },
+        ).firstOrNull() ?: ValueOrigin.DEFAULT
+        return ResolvedValue(spec = spec, values = values, origin = origin) { spec.bind(values) }
+    }
+
+    private fun <T : Any, R> given(
+        spec: ValueSpec<T, R>,
+        converted: Converted<T>,
+        warnings: List<String> = emptyList(),
+    ): ResolvedValue = ResolvedValue(
+        spec = spec,
+        values = converted.values,
+        problems = converted.problems,
+        warnings = warnings + converted.warnings + listOfNotNull(deprecationOf(spec)),
+        origin = ValueOrigin.GIVEN,
+    ) { spec.bind(converted.values) }
+
+    private fun deprecationOf(spec: ValueSpec<*, *>): String? = spec.details.presentation.deprecation
+        ?.let { advice -> deprecationWarning(name = shown(spec.displayName), advice = advice, wording = wording) }
+
+    private fun exposureWarning(command: CommandSpec, spec: ValueSpec<*, *>): String? {
+        val variable = command.variableOf(spec) ?: return null
+        val option = "option" to shown(spec.displayName)
+        val warning = wording.text(Message.EXPOSED, option, "variable" to shown(variable))
+        return warning.takeIf { spec.details.isSensitive }
     }
 }
 
-private fun <T : Any, R> fromDefault(spec: ValueSpec<T, R>, isAsking: Boolean): ResolvedValue {
-    if (isAsking) return ResolvedValue(problems = emptyList(), warnings = emptyList(), isAwaitingAnswer = true) {}
-    val values = listOfNotNull(spec.default)
-    return ResolvedValue(problems = listOfNotNull(missingValue(spec)), warnings = emptyList()) { spec.bind(values) }
+private fun refused(spec: ValueSpec<*, *>, problem: String): ResolvedValue =
+    ResolvedValue(spec = spec, problems = listOf(problem), origin = ValueOrigin.GIVEN)
+
+private fun textsOf(spec: ValueSpec<*, *>, raw: List<String>): List<String> = when (spec.kind) {
+    ValueKind.FLAG -> listOf((raw.first() !in spec.negatedNames).toString())
+
+    ValueKind.COUNTED -> listOf(raw.size.toString())
+
+    ValueKind.CHOSEN -> raw.take(1)
+
+    ValueKind.ARGUMENT,
+    ValueKind.OPTIONAL_ARGUMENT,
+    ValueKind.ARGUMENTS,
+    ValueKind.REQUIRED,
+    ValueKind.DEFAULTED,
+    ValueKind.OPTIONAL,
+    ValueKind.MULTIPLE,
+    ValueKind.PAIRS,
+    ValueKind.SEVERAL,
+    ValueKind.DERIVED,
+    -> raw
 }
 
-private fun environmentOrigin(variable: String): String = " in the environment variable ${shown(variable)}"
-
-private fun invalidValue(spec: ValueSpec<*, *>, raw: String, failure: Throwable, origin: String): String {
-    val subject = "invalid value for ${shown(spec.displayName)}$origin:"
-    if (spec.details.isSensitive) return "$subject ${SafeText.REDACTED} ${unreadable(spec)}"
-    val reason = (failure as? ConversionException)?.run { SafeText.text(message) }
-    val choices = (spec.converter as? ChoiceConverter<*>)?.choices.orEmpty()
-    return withSuggestion(
-        message = "$subject ${shown(raw)} ${reason ?: unreadable(spec)}",
-        token = raw,
-        candidates = choices,
-    )
-}
-
-private fun unreadable(spec: ValueSpec<*, *>): String = "could not be read as ${SafeText.text(spec.converter.typeName)}"
-
-private fun missingValue(spec: ValueSpec<*, *>): String? {
-    val noun = ARGUMENT_NOUN.takeIf { spec.kind.isArgument } ?: OPTION_NOUN
-    val variable = spec.details.environmentVariable
-    val unset = variable?.let { name -> " and its environment variable ${shown(name)} is not set" }.orEmpty()
-    return "missing $noun ${shown(spec.displayName)}$unset".takeIf { spec.kind.isRequired }
-}
-
-private fun exposureWarning(spec: ValueSpec<*, *>): String? {
-    val variable = spec.details.environmentVariable ?: return null
-    val warning = "${shown(spec.displayName)} was given on the command line, where other users of this machine can " +
-        "see it; prefer the environment variable ${shown(variable)}"
-    return warning.takeIf { spec.details.isSensitive }
+private fun isTooLarge(spec: ValueSpec<*, *>, texts: List<String>): Boolean {
+    val limit = Limits.MAX_REPEATS.takeIf { spec.kind.isRepeatable && spec.kind.isTakingValue } ?: 1
+    return texts.size > limit || texts.any { text -> text.length > Limits.MAX_ARGUMENT_LENGTH }
 }

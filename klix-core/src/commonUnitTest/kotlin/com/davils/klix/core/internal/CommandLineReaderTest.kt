@@ -125,8 +125,8 @@ class CommandLineReaderTest : FunSpec({
             ).single() shouldBe """unknown option "--tokn"; did you mean "--token"?"""
         }
 
-        test("bundled short flags are an unknown option") {
-            problemsOf(INIT, APP, "-yt").single() shouldStartWith """unknown option "-yt""""
+        test("an unknown letter among bundled short flags is an unknown option") {
+            problemsOf(INIT, APP, "-yx").single() shouldStartWith """unknown option "-x""""
         }
 
         test("options of a parent are not read after its subcommand") {

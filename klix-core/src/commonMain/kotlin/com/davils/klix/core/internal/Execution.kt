@@ -19,103 +19,97 @@ package com.davils.klix.core.internal
 
 import com.davils.klix.core.CommandExitCodes
 import com.davils.klix.core.RunScope
-import com.davils.klix.core.Style
 import com.davils.klix.core.Terminal
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.text.SafeText
-import com.davils.kore.core.Limits as KoreLimits
-
-private const val UNKNOWN_TYPE: String = "an unknown type"
+import com.davils.kore.core.validation.report.ValidationReport
 
 internal class Execution(
     private val root: CommandSpec,
     private val terminal: Terminal,
     private val environment: Map<String, String>,
 ) {
-    private val errorLabel: String =
-        painted(text = "error:", styles = listOf(Style.RED), isEnabled = terminal.hasStyles)
-    private val warningLabel: String =
-        painted(text = "warning:", styles = listOf(Style.YELLOW), isEnabled = terminal.hasStyles)
+    private val settings: TreeSettings = root.settings
+    private val reporting: Reporting = Reporting(terminal, settings.wording)
 
     suspend fun run(argv: List<String>): ExitCode {
-        val line = CommandLineReader(root).read(argv)
+        val isCompleting = settings.isCompleting && argv.firstOrNull() == COMPLETION_WORD
+        if (isCompleting) return reporting.written(completionAnswer(root, words = argv.drop(1)))
+        return read(argv)
+    }
+
+    private suspend fun read(argv: List<String>): ExitCode {
+        val reader = CommandLineReader(root)
+        val expansion = ArgumentFiles(settings).expanded(argv, reader.limitProblems(argv))
+        if (expansion.problems.isNotEmpty()) return reporting.refuse(root, expansion.problems)
+        val line = reader.read(expansion.arguments)
         return when (line.request) {
-            Request.HELP -> written(helpText(line.command))
-            Request.VERSION -> written("${root.name} ${SafeText.text(root.version.orEmpty())}\n")
+            Request.HELP -> reporting.help(line.command)
+            Request.USAGE -> reporting.usage(line.command)
+            Request.VERSION -> reporting.written("${root.name} ${SafeText.text(root.version.orEmpty())}\n")
+            Request.INFORMATION -> informed(line)
+            Request.COMPLETION -> reporting.written(scriptOf(line))
             Request.RUN -> ran(line)
         }
     }
 
-    private fun written(text: String): ExitCode {
-        terminal.write(text)
-        return CommandExitCodes.SUCCESS
+    private fun scriptOf(line: CommandLine): String {
+        val shells = listOfNotNull(line.shell)
+        return shells.joinToString(separator = "") { shell -> completionScript(root.name, shell) }
     }
 
-    private suspend fun ran(line: CommandLine): ExitCode {
-        val values = line.path.flatMap { command -> command.values }
-        val skipping = values.filter { value -> value.details.isSkippingPrompts }.associateWith { value ->
-            resolved(spec = value, given = line.raw[value], environment = environment, isPrompting = false)
-        }
-        val isSkipped = skipping.values.any { value -> value.isSkippingPrompts }
-        val isPrompting = !isSkipped && canPrompt()
-        val resolved = values.map { value ->
-            skipping[value] ?: resolved(
-                spec = value,
-                given = line.raw[value],
-                environment = environment,
-                isPrompting = isPrompting,
-            )
-        }
-        val warnings = resolved.flatMap { value -> value.warnings }
-        warnings.forEach { warning -> terminal.writeError("$warningLabel $warning\n") }
-        val problems = line.problems + resolved.flatMap { value -> value.problems }
-        if (problems.isNotEmpty()) return reported(line.command, problems)
-        resolved.forEach { value -> value.bind() }
-        val unanswered = values.filterIndexed { index, _ -> resolved[index].isAwaitingAnswer }
-        return acted(line.command, isPrompting = isPrompting, unanswered = unanswered)
-    }
-
-    private fun canPrompt(): Boolean = terminal.isInteractive && terminal.hasCursorControl && terminal.hasInput
-
-    private fun reported(command: CommandSpec, problems: List<String>): ExitCode {
-        val listed = problems.joinToString(separator = "") { problem -> "$errorLabel $problem\n" }
-        terminal.writeError("$listed\nRun ${commandLabel(command.path + HELP_LONG)} for usage.\n")
-        return CommandExitCodes.USAGE
-    }
-
-    private suspend fun acted(
-        command: CommandSpec,
-        isPrompting: Boolean,
-        unanswered: List<ValueSpec<*, *>>,
-    ): ExitCode {
-        val action = command.action ?: return usageOnly(command)
-        val outcome = attempted {
-            unanswered.forEach { value -> promptedValue(value, terminal) }
-            RunScope(terminal = terminal, isPrompting = isPrompting).action()
-        }
-        return outcome.fold(
-            onSuccess = { CommandExitCodes.SUCCESS },
-            onFailure = { failure -> failed(command, failure) },
+    private fun informed(line: CommandLine): ExitCode {
+        val texts = listOfNotNull(line.information).map { information -> information.text }
+        val text = isolated { texts.joinToString(separator = "") { read -> read() } }
+        return text.fold(
+            onSuccess = { found -> reporting.written("${linesOf(found)}\n") },
+            onFailure = { failure -> reporting.fail(line.command, failure) },
         )
     }
 
-    private fun usageOnly(command: CommandSpec): ExitCode {
-        terminal.writeError(helpText(command))
-        return CommandExitCodes.USAGE
+    private suspend fun ran(line: CommandLine): ExitCode {
+        val isAsking = terminal.isInteractive && terminal.hasCursorControl && terminal.hasInput
+        val resolving = ValueResolving(line, environment, settings)
+        val preparation = Preparation(line = line, wording = settings.wording, resolving = resolving)
+        val prepared = preparation.prepared(isAsking)
+        reporting.warn(prepared.warnings)
+        val problems = line.problems + prepared.problems
+        if (problems.isNotEmpty()) return reporting.refuse(line.command, problems)
+        val idle = line.running.firstOrNull { command -> command.action == null }
+        return idle?.let(reporting::usage) ?: answered(line, prepared)
     }
 
-    private fun failed(command: CommandSpec, failure: Throwable): ExitCode {
-        val expected = failure as? CommandFailure ?: return unexpected(command, failure)
-        val reason = SafeText.text(expected.reason, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
-        terminal.writeError("$errorLabel $reason\n")
-        return expected.exitCode
+    private suspend fun answered(line: CommandLine, prepared: Prepared): ExitCode {
+        val prompting = ValuePrompting(terminal, settings.wording, reporting)
+        val validated = attempted {
+            prepared.bind()
+            prepared.awaited.forEach { value -> prompting.answer(value) }
+            prepared.derived.forEach { value -> value.bindDerived() }
+            Validations(line.path.flatMap { command -> command.actions.validations }).report()
+        }
+        return validated.fold(
+            onSuccess = { report -> judged(line, prepared, report) },
+            onFailure = { failure -> reporting.fail(line.command, failure) },
+        )
     }
 
-    private fun unexpected(command: CommandSpec, failure: Throwable): ExitCode {
-        val type = failure::class.simpleName ?: UNKNOWN_TYPE
-        terminal.writeError("$errorLabel ${commandLabel(command.path)} failed unexpectedly ($type)\n")
-        return CommandExitCodes.SOFTWARE
+    private suspend fun judged(line: CommandLine, prepared: Prepared, report: ValidationReport): ExitCode {
+        reporting.warn(report.warnings.map { violation -> declared(violation.message) })
+        if (report.isValid) return acted(line, prepared.isPrompting)
+        return reporting.refuse(line.command, report.errors.map { violation -> declared(violation.message) })
+    }
+
+    private suspend fun acted(line: CommandLine, isPrompting: Boolean): ExitCode {
+        val scope = RunScope(terminal = terminal, isPrompting = isPrompting, wording = settings.wording)
+        val steps = line.leading.map { command -> command to command.actions.before } +
+            line.running.map { command -> command to command.action }
+        val failed = steps.firstNotNullOfOrNull { [command, step] ->
+            val outcome = attempted { step?.invoke(scope) }
+            outcome.exceptionOrNull()?.let { failure -> reporting.fail(command, failure) }
+        }
+        return failed ?: CommandExitCodes.SUCCESS
     }
 }

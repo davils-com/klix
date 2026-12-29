@@ -61,4 +61,39 @@ public object Limits {
      * @since 1.0.0
      */
     public const val MAX_DECLARATIONS: Int = 256
+
+    /**
+     * The most words an alias of a command stands for.
+     *
+     * @since 1.1.0
+     */
+    public const val MAX_ALIAS_WORDS: Int = 16
+
+    /**
+     * The most UTF-16 code units of an argument file.
+     *
+     * @since 1.1.0
+     */
+    public const val MAX_ARGUMENT_FILE_LENGTH: Int = 1_048_576
+
+    /**
+     * The most candidates klix gives a shell for one completion.
+     *
+     * @since 1.1.0
+     */
+    public const val MAX_SUGGESTIONS: Int = 1_000
+
+    /**
+     * The most columns of a table.
+     *
+     * @since 1.1.0
+     */
+    public const val MAX_TABLE_COLUMNS: Int = 32
+
+    /**
+     * The most rows of a table.
+     *
+     * @since 1.1.0
+     */
+    public const val MAX_TABLE_ROWS: Int = 10_000
 }

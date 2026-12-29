@@ -16,9 +16,13 @@
 package com.davils.klix.core.internal
 
 internal class ValueDetails(
-    val description: String,
-    val environmentVariable: String?,
+    val presentation: ValuePresentation,
+    val origins: ValueOrigins,
+    val asking: ValueQuestion?,
+    val suggesting: Suggesting,
     val isSensitive: Boolean,
     val isSkippingPrompts: Boolean,
-    val question: String?,
-)
+) {
+    val description: String get() = presentation.description
+    val question: String? get() = asking?.text
+}

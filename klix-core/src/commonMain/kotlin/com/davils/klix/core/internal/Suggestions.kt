@@ -15,17 +15,18 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Message
 import com.davils.kore.core.text.closestMatch
 
 private const val LEAST_DISTANCE: Int = 2
 private const val MOST_DISTANCE: Int = 3
 private const val LENGTH_PER_EDIT: Int = 3
 
-internal fun withSuggestion(message: String, token: String, candidates: List<String>): String {
+internal fun withSuggestion(problem: String, token: String, candidates: List<String>, wording: Wording): String {
     val distance = (token.length / LENGTH_PER_EDIT).coerceIn(
         minimumValue = LEAST_DISTANCE,
         maximumValue = MOST_DISTANCE,
     )
-    val match = closestMatch(token = token, candidates = candidates, maxDistance = distance) ?: return message
-    return "$message; did you mean ${shown(match)}?"
+    val match = closestMatch(token = token, candidates = candidates, maxDistance = distance) ?: return problem
+    return wording.text(Message.SUGGESTION, "problem" to problem, "candidate" to shown(match))
 }

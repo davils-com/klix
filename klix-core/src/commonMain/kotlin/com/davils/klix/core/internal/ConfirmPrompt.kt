@@ -15,16 +15,19 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Message
 import com.davils.klix.core.Style
 
 private const val YES_HINT: String = " (Y/n)"
 private const val NO_HINT: String = " (y/N)"
-private const val YES: String = "yes"
-private const val NO: String = "no"
 
 private val answers: Map<String, Boolean> = mapOf("y" to true, "Y" to true, "n" to false, "N" to false)
 
-internal class ConfirmPrompt(private val question: String, default: Boolean) : Prompt<Boolean> {
+internal class ConfirmPrompt(
+    private val question: String,
+    default: Boolean,
+    private val wording: Wording = Wording(),
+) : Prompt<Boolean> {
     private val isYesByDefault: Boolean = default
 
     override val isCursorShown: Boolean = false
@@ -42,7 +45,7 @@ internal class ConfirmPrompt(private val question: String, default: Boolean) : P
     }
 
     override fun summary(answer: Boolean?): List<Span> =
-        summaryLine(question, answer = answer?.let { value -> answerSpan(wordOf(value)) })
+        summaryLine(question, answer = answer?.let { value -> answerSpan(wording.text(wordOf(value))) })
 
     private fun answered(text: String): PromptStep<Boolean> {
         val isYes = answers[text] ?: return PromptStep.Asking(this)
@@ -55,7 +58,7 @@ private fun hintOf(isYesByDefault: Boolean): String {
     return NO_HINT
 }
 
-private fun wordOf(isYes: Boolean): String {
-    if (isYes) return YES
-    return NO
+private fun wordOf(isYes: Boolean): Message {
+    if (isYes) return Message.YES
+    return Message.NO
 }

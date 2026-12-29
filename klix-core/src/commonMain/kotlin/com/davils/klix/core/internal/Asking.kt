@@ -16,25 +16,26 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.CommandExitCodes
+import com.davils.klix.core.Message
 import com.davils.klix.core.Terminal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
-private const val CANCELLED: String = "cancelled"
 private const val LINE_START: String = "\r"
 private const val ERASE_BELOW: String = "\u001B[J"
 private const val LINE_BREAK: String = "\n"
 
-internal suspend fun <T> asked(terminal: Terminal, prompt: Prompt<T>): T {
+internal suspend fun <T> asked(terminal: Terminal, prompt: Prompt<T>, wording: Wording = Wording()): T {
     if (!prompt.isCursorShown) terminal.write(HIDE_CURSOR)
     val answer = try {
         terminal.readingInput { input -> answerOf(terminal, prompt, input) }
     } finally {
         terminal.write(LINE_BREAK + SHOW_CURSOR)
     }
-    val answered = answer ?: throw CommandFailure(reason = CANCELLED, exitCode = CommandExitCodes.CANCELLED)
+    val cancelled = CommandFailure(reason = wording.text(Message.CANCELLED), exitCode = CommandExitCodes.CANCELLED)
+    val answered = answer ?: throw cancelled
     return answered.value
 }
 

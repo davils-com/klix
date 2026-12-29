@@ -20,10 +20,12 @@ package com.davils.klix.core.declaration
 import com.davils.klix.core.Limits
 import com.davils.klix.core.RunScope
 import com.davils.klix.core.internal.CommandSpec
+import com.davils.klix.core.internal.CommandTexts
 import com.davils.klix.core.internal.Declared
-import com.davils.klix.core.internal.LONG_PREFIX
+import com.davils.klix.core.internal.Fallbacks
+import com.davils.klix.core.internal.TreeSettings
 import com.davils.klix.core.internal.ValueKind
-import com.davils.klix.core.internal.ValueSpec
+import com.davils.klix.core.internal.ValueShape
 import com.davils.klix.core.internal.commandLabel
 import com.davils.klix.core.internal.commandNameProblem
 import com.davils.klix.core.internal.commandProblems
@@ -34,8 +36,6 @@ import com.davils.kore.core.arguments.conversion.Converter
 import com.davils.kore.core.arguments.conversion.Converters
 import com.davils.kore.core.collection.immutableList
 
-private const val UNNAMED: String = "(unnamed)"
-
 /**
  * Declares a command: its description, its arguments, options and flags, its subcommands and its action.
  *
@@ -44,13 +44,19 @@ private const val UNNAMED: String = "(unnamed)"
  * `-` followed by one ASCII letter or digit, such as `-n`; every option has at least one long name. `--help` and `-h`
  * are reserved on every command, and `--version` on the root command when it declares a [version].
  *
+ * [ValueDeclarations] holds the values of more than one text and [CommandDeclarations] the rules between options, the
+ * sections of the help and the settings of the tool.
+ *
  * A command either has subcommands or arguments, never both, and a command without subcommands has an action. What
  * breaks these rules is collected while the commands are declared and refused at once by [com.davils.klix.core.cli].
  *
  * @since 1.0.0
  */
 @DavilsDsl
-public class CommandBuilder internal constructor(private val path: List<String>) {
+public class CommandBuilder internal constructor(
+    path: List<String>,
+    settings: TreeSettings,
+) : CommandDeclarations(path, settings) {
     /**
      * The sentence that describes the command in the help; empty by default.
      *
@@ -66,9 +72,7 @@ public class CommandBuilder internal constructor(private val path: List<String>)
      */
     public var version: String? = null
 
-    private val values: MutableList<ValueSpec<*, *>> = mutableListOf()
     private val subcommands: MutableList<Declared> = mutableListOf()
-    private val problems: MutableList<String> = mutableListOf()
     private var action: (suspend RunScope.() -> Unit)? = null
     private var actionCount: Int = 0
 
@@ -86,7 +90,7 @@ public class CommandBuilder internal constructor(private val path: List<String>)
             problems += "Command $label nests its subcommands too deep, more than ${Limits.MAX_COMMAND_DEPTH} levels"
             return
         }
-        val child = CommandBuilder(path + name)
+        val child = CommandBuilder(path + name, settings)
         child.block()
         subcommands += child.build()
     }
@@ -117,10 +121,8 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<T> = declare(
-        kind = ValueKind.ARGUMENT,
-        names = listOf(name),
+        shape = ValueShape(kind = ValueKind.ARGUMENT, names = listOf(name)),
         type = type,
-        default = null,
         block = block,
     ) { found -> found.single() }
 
@@ -139,10 +141,8 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<T?> = declare(
-        kind = ValueKind.OPTIONAL_ARGUMENT,
-        names = listOf(name),
+        shape = ValueShape(kind = ValueKind.OPTIONAL_ARGUMENT, names = listOf(name)),
         type = type,
-        default = null,
         block = block,
     ) { found -> found.singleOrNull() }
 
@@ -172,10 +172,8 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<T> = declare(
-        kind = ValueKind.REQUIRED,
-        names = names.toList(),
+        shape = ValueShape(kind = ValueKind.REQUIRED, names = names.toList()),
         type = type,
-        default = null,
         block = block,
     ) { found -> found.single() }
 
@@ -212,10 +210,9 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<T> = declare(
-        kind = ValueKind.DEFAULTED,
-        names = names.toList(),
+        shape = ValueShape(kind = ValueKind.DEFAULTED, names = names.toList()),
         type = type,
-        default = default,
+        fallbacks = Fallbacks(default = default),
         block = block,
     ) { found -> found.single() }
 
@@ -245,10 +242,8 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<T?> = declare(
-        kind = ValueKind.OPTIONAL,
-        names = names.toList(),
+        shape = ValueShape(kind = ValueKind.OPTIONAL, names = names.toList()),
         type = type,
-        default = null,
         block = block,
     ) { found -> found.singleOrNull() }
 
@@ -278,10 +273,8 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         type: Converter<T>,
         block: ValueBuilder<T>.() -> Unit = {},
     ): ValueHandle<List<T>> = declare(
-        kind = ValueKind.MULTIPLE,
-        names = names.toList(),
+        shape = ValueShape(kind = ValueKind.MULTIPLE, names = names.toList()),
         type = type,
-        default = null,
         block = block,
     ) { found -> found.immutableList() }
 
@@ -297,10 +290,9 @@ public class CommandBuilder internal constructor(private val path: List<String>)
      * @since 1.0.0
      */
     public fun flag(vararg names: String, block: ValueBuilder<Boolean>.() -> Unit = {}): ValueHandle<Boolean> = declare(
-        kind = ValueKind.FLAG,
-        names = names.toList(),
+        shape = ValueShape(kind = ValueKind.FLAG, names = names.toList()),
         type = Converters.boolean,
-        default = false,
+        fallbacks = Fallbacks(default = false),
         block = block,
     ) { found -> found.single() }
 
@@ -320,48 +312,20 @@ public class CommandBuilder internal constructor(private val path: List<String>)
         val children = subcommands.map { declared -> declared.spec }
         val spec = CommandSpec(
             path = path,
-            description = description,
-            version = version,
+            texts = CommandTexts(
+                description = description,
+                version = version,
+                epilog = epilog,
+                isHidden = isHiddenCommand,
+                deprecation = commandDeprecation,
+            ),
             values = values.immutableList(),
             subcommands = children.immutableList(),
-            action = action,
+            traits = traits(),
+            actions = actions(action),
+            settings = settings,
         )
-        val found = commandProblems(
-            path = path,
-            version = version,
-            values = values,
-            subcommands = children,
-            actionCount = actionCount,
-        )
-        val own = problems + found
+        val own = problems + commandProblems(command = spec, actionCount = actionCount)
         return Declared(spec = spec, problems = own + subcommands.flatMap { declared -> declared.problems })
-    }
-
-    private fun <T : Any, R> declare(
-        kind: ValueKind,
-        names: List<String>,
-        type: Converter<T>,
-        default: T?,
-        block: ValueBuilder<T>.() -> Unit,
-        shaping: (List<T>) -> R,
-    ): ValueHandle<R> {
-        val builder = ValueBuilder<T>()
-        builder.block()
-        val handle = ValueHandle<R>(displayNameOf(kind, names))
-        values += ValueSpec(
-            kind = kind,
-            names = names.immutableList(),
-            converter = type,
-            default = default,
-            details = builder.details(),
-            handle = handle,
-            shaping = shaping,
-        )
-        return handle
-    }
-
-    private fun displayNameOf(kind: ValueKind, names: List<String>): String {
-        if (kind.isArgument) return "<${names.single()}>"
-        return names.firstOrNull { name -> name.startsWith(LONG_PREFIX) } ?: names.firstOrNull() ?: UNNAMED
     }
 }

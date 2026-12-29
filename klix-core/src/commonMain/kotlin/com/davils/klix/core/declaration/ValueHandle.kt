@@ -19,6 +19,7 @@ package com.davils.klix.core.declaration
 
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KProperty
@@ -38,6 +39,7 @@ import kotlin.reflect.KProperty
  */
 public class ValueHandle<out T> internal constructor(public val name: String) {
     private val bound: AtomicReference<Bound<@UnsafeVariance T>?> = AtomicReference(null)
+    private val withheld: AtomicBoolean = AtomicBoolean(false)
 
     /**
      * Returns the value this handle was given when its command line was read.
@@ -46,12 +48,13 @@ public class ValueHandle<out T> internal constructor(public val name: String) {
      * @param property the delegated property, which is not used.
      * @return the value, converted to its type, or its default.
      * @throws IllegalStateException if the value is read before its command line was read, such as while the
-     * commands are declared.
+     * commands are declared, or if it is a required option that belongs to a choice that was not made, see
+     * [CommandDeclarations.onlyWith].
      * @since 1.0.0
      */
     public operator fun getValue(thisRef: Any?, property: KProperty<*>): T {
         val current = checkNotNull(bound.load()) {
-            "The value ${SafeText.quoted(name)} is read before its command line was read; read it inside run { }"
+            "The value ${SafeText.quoted(name)} ${reasonOfAbsence()}"
         }
         return current.value
     }
@@ -60,6 +63,16 @@ public class ValueHandle<out T> internal constructor(public val name: String) {
         check(bound.compareAndSet(expectedValue = null, newValue = Bound(value))) {
             "The value ${SafeText.quoted(name)} is bound twice"
         }
+    }
+
+    internal fun withhold() {
+        withheld.store(true)
+    }
+
+    private fun reasonOfAbsence(): String {
+        val early = "is read before its command line was read; read it inside run { }"
+        val withoutChoice = "belongs to a choice that was not made; read it only when that choice was"
+        return withoutChoice.takeIf { withheld.load() } ?: early
     }
 
     override fun toString(): String = "ValueHandle(${SafeText.quoted(name)})"

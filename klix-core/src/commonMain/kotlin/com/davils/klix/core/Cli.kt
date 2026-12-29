@@ -18,10 +18,13 @@ package com.davils.klix.core
 import com.davils.klix.core.declaration.CommandBuilder
 import com.davils.klix.core.internal.CommandSpec
 import com.davils.klix.core.internal.Execution
+import com.davils.klix.core.internal.TreeSettings
 import com.davils.klix.core.internal.commandLabel
+import com.davils.klix.core.internal.completionScript
 import com.davils.klix.core.internal.helpText
 import com.davils.klix.core.internal.isCommandName
 import com.davils.klix.core.internal.shown
+import com.davils.klix.core.internal.treeProblems
 import com.davils.knot.shutdown.exit.ExitCode
 import com.davils.kore.core.processEnvironment
 
@@ -107,22 +110,50 @@ public class Cli internal constructor(
      * broken command tree on this call.
      * @since 1.0.0
      */
-    public fun help(commandPath: List<String> = emptyList()): String {
-        val command = commandPath.fold(declare()) { current, name ->
-            val found = current.subcommands.firstOrNull { child -> child.name == name }
-            requireNotNull(found) { "There is no command ${commandLabel(listOf(this.name) + commandPath)}" }
-        }
-        return helpText(command)
+    public fun help(commandPath: List<String> = emptyList()): String = helpText(found(commandPath))
+
+    /**
+     * Returns the help of a command, its lines wrapped to a width.
+     *
+     * @param commandPath the names of the subcommands that lead to the command, empty for the root command.
+     * @param columns the most characters of a line. A word that is longer keeps its line, and so does the text beside
+     * a name that leaves too little room.
+     * @return the help, ending with a line break.
+     * @throws IllegalArgumentException if there is no such command, or if [columns] is not positive.
+     * @since 1.1.0
+     */
+    public fun help(commandPath: List<String>, columns: Int): String {
+        require(columns > 0) { "The width of a help must be positive, but was $columns" }
+        return helpText(found(commandPath), columns)
+    }
+
+    private fun found(commandPath: List<String>): CommandSpec = commandPath.fold(declare()) { current, name ->
+        val found = current.subcommands.firstOrNull { child -> child.name == name }
+        requireNotNull(found) { "There is no command ${commandLabel(listOf(this.name) + commandPath)}" }
+    }
+
+    /**
+     * Returns the completion script of [shell], the text `--generate-completion` writes.
+     *
+     * @param shell the shell.
+     * @return the script, ending with a line break.
+     * @throws IllegalStateException if the root command does not declare `completion()`, without which the script
+     * would call a tool that does not answer.
+     * @since 1.1.0
+     */
+    public fun completionScript(shell: Shell): String {
+        check(declare().settings.isCompleting) { "The root command of ${shown(name)} does not declare completion()" }
+        return completionScript(name = name, shell = shell)
     }
 
     internal fun declare(): CommandSpec {
-        val builder = CommandBuilder(listOf(name))
+        val builder = CommandBuilder(path = listOf(name), settings = TreeSettings())
         builder.declaration()
         val declared = builder.build()
         val nameProblems = listOfNotNull(
             "The program name ${shown(name)} is not kebab case, such as \"davils\"".takeUnless { isCommandName(name) },
         )
-        val problems = nameProblems + declared.problems
+        val problems = nameProblems + declared.problems + treeProblems(declared.spec)
         require(problems.isEmpty()) {
             val listed = problems.joinToString(separator = "\n") { problem -> "- $problem" }
             "The commands of ${shown(name)} are declared wrongly:\n$listed"

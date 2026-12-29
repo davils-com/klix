@@ -15,11 +15,20 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Shell
+
 internal class CommandLine(
     val path: List<CommandSpec>,
-    val raw: Map<ValueSpec<*, *>, List<String>>,
+    val chained: List<CommandSpec>,
+    given: GivenValues,
     val request: Request,
     val problems: List<String>,
+    val information: InformationSpec? = null,
+    val shell: Shell? = null,
 ) {
+    val raw: Map<ValueSpec<*, *>, List<String>> = given.raw
+    val implied: Set<ValueSpec<*, *>> = given.implied
     val command: CommandSpec get() = path.last()
+    val running: List<CommandSpec> get() = chained.ifEmpty { listOf(command) }
+    val leading: List<CommandSpec> get() = path - running.toSet()
 }

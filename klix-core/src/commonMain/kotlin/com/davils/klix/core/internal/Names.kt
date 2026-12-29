@@ -23,6 +23,9 @@ internal const val SHORT_PREFIX: String = "-"
 internal const val HELP_LONG: String = "--help"
 internal const val HELP_SHORT: String = "-h"
 internal const val VERSION_LONG: String = "--version"
+internal const val COMPLETION_LONG: String = "--generate-completion"
+internal const val COMPLETION_WORD: String = "__complete"
+internal const val NEGATION_PREFIX: String = "--no-"
 
 private const val SHORT_NAME_LENGTH: Int = 2
 
@@ -41,6 +44,9 @@ internal fun isVariableName(name: String): Boolean {
     if (!isBounded || name.first() in '0'..'9') return false
     return name.all { character -> isAsciiLetterOrDigit(character) || character == '_' }
 }
+
+internal fun isVariablePrefix(name: String): Boolean =
+    isVariableName(name) && name.none { character -> character in 'a'..'z' }
 
 private fun isAsciiLetterOrDigit(character: Char): Boolean =
     character in 'a'..'z' || character in 'A'..'Z' || character in '0'..'9'

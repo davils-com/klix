@@ -16,23 +16,39 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Limits
+import com.davils.klix.core.Message
 
 internal class CommandLineReader(private val root: CommandSpec) {
+    private val wording: Wording = root.settings.wording
+
     fun read(argv: List<String>): CommandLine {
         val refused = limitProblems(argv)
-        if (refused.isNotEmpty()) {
-            return CommandLine(path = listOf(root), raw = emptyMap(), request = Request.RUN, problems = refused)
-        }
-        return CommandLineReading(root = root, argv = argv).read()
+        if (refused.isEmpty()) return CommandLineReading(root = root, argv = argv).read()
+        return CommandLine(
+            path = listOf(root),
+            chained = emptyList(),
+            given = GivenValues(wording),
+            request = Request.RUN,
+            problems = refused,
+        )
     }
 
-    private fun limitProblems(argv: List<String>): List<String> {
+    fun limitProblems(argv: List<String>): List<String> {
         if (argv.size > Limits.MAX_ARGUMENTS) {
-            return listOf("the command line has ${argv.size} arguments, more than ${Limits.MAX_ARGUMENTS}")
+            val problem = wording.text(
+                Message.TOO_MANY_ARGUMENTS,
+                "count" to argv.size,
+                "limit" to Limits.MAX_ARGUMENTS,
+            )
+            return listOf(problem)
         }
-        val overlong = argv.withIndex().filter { (_, argument) -> argument.length > Limits.MAX_ARGUMENT_LENGTH }
-        return overlong.map { (index, _) ->
-            "argument ${index + 1} is longer than ${Limits.MAX_ARGUMENT_LENGTH} characters"
+        val overlong = argv.withIndex().filter { [_, argument] -> argument.length > Limits.MAX_ARGUMENT_LENGTH }
+        return overlong.map { [index, _] ->
+            wording.text(
+                Message.ARGUMENT_TOO_LONG,
+                "position" to index + 1,
+                "limit" to Limits.MAX_ARGUMENT_LENGTH,
+            )
         }
     }
 }

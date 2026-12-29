@@ -16,12 +16,18 @@
 package com.davils.klix.core.internal
 
 internal class ResolvedValue(
-    val problems: List<String>,
-    val warnings: List<String>,
-    val isSkippingPrompts: Boolean = false,
-    val isAwaitingAnswer: Boolean = false,
-    private val binding: () -> Unit,
+    val spec: ValueSpec<*, *>,
+    val values: List<Any> = emptyList(),
+    val problems: List<String> = emptyList(),
+    val warnings: List<String> = emptyList(),
+    val origin: ValueOrigin,
+    private val binding: () -> Unit = {},
 ) {
+    val isSkippingPrompts: Boolean get() = spec.details.isSkippingPrompts && values.singleOrNull() == true
+    val isMissing: Boolean get() = origin == ValueOrigin.DEFAULT && spec.isNeeded
+    val isGiven: Boolean
+        get() = origin == ValueOrigin.GIVEN && (spec.kind != ValueKind.FLAG || values.singleOrNull() == true)
+
     fun bind() {
         binding()
     }

@@ -15,12 +15,24 @@
  */
 package com.davils.klix.core.internal
 
-internal enum class ValueKind(val isArgument: Boolean, val isRequired: Boolean, val isRepeatable: Boolean) {
-    ARGUMENT(isArgument = true, isRequired = true, isRepeatable = false),
-    OPTIONAL_ARGUMENT(isArgument = true, isRequired = false, isRepeatable = false),
-    REQUIRED(isArgument = false, isRequired = true, isRepeatable = false),
-    DEFAULTED(isArgument = false, isRequired = false, isRepeatable = false),
-    OPTIONAL(isArgument = false, isRequired = false, isRepeatable = false),
-    MULTIPLE(isArgument = false, isRequired = false, isRepeatable = true),
-    FLAG(isArgument = false, isRequired = false, isRepeatable = true),
+internal enum class ValueKind(
+    val isArgument: Boolean = false,
+    val isRequired: Boolean = false,
+    val isRepeatable: Boolean = false,
+    val isTakingValue: Boolean = true,
+    val isPromptable: Boolean = true,
+) {
+    ARGUMENT(isArgument = true, isRequired = true),
+    OPTIONAL_ARGUMENT(isArgument = true),
+    ARGUMENTS(isArgument = true, isRepeatable = true, isPromptable = false),
+    REQUIRED(isRequired = true),
+    DEFAULTED,
+    OPTIONAL,
+    MULTIPLE(isRepeatable = true),
+    FLAG(isRepeatable = true, isTakingValue = false),
+    COUNTED(isRepeatable = true, isTakingValue = false, isPromptable = false),
+    CHOSEN(isRepeatable = true, isTakingValue = false, isPromptable = false),
+    PAIRS(isRepeatable = true, isPromptable = false),
+    SEVERAL(isPromptable = false),
+    DERIVED(isPromptable = false),
 }

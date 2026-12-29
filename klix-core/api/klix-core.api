@@ -1,8 +1,22 @@
+public final class com/davils/klix/core/Alignment : java/lang/Enum {
+	public static final field END Lcom/davils/klix/core/Alignment;
+	public static final field START Lcom/davils/klix/core/Alignment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Alignment;
+	public static fun values ()[Lcom/davils/klix/core/Alignment;
+}
+
+public abstract interface class com/davils/klix/core/ArgumentFileReader {
+	public abstract fun read (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class com/davils/klix/core/Cli {
+	public final fun completionScript (Lcom/davils/klix/core/Shell;)Ljava/lang/String;
 	public final fun execute-Fi59AS4 (Ljava/util/List;Ljava/util/Map;Lcom/davils/klix/core/Terminal;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun execute-Fi59AS4$default (Lcom/davils/klix/core/Cli;Ljava/util/List;Ljava/util/Map;Lcom/davils/klix/core/Terminal;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getName ()Ljava/lang/String;
 	public final fun help (Ljava/util/List;)Ljava/lang/String;
+	public final fun help (Ljava/util/List;I)Ljava/lang/String;
 	public static synthetic fun help$default (Lcom/davils/klix/core/Cli;Ljava/util/List;ILjava/lang/Object;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 }
@@ -22,15 +36,110 @@ public final class com/davils/klix/core/CommandExitCodes {
 
 public final class com/davils/klix/core/Limits {
 	public static final field INSTANCE Lcom/davils/klix/core/Limits;
+	public static final field MAX_ALIAS_WORDS I
 	public static final field MAX_ARGUMENTS I
+	public static final field MAX_ARGUMENT_FILE_LENGTH I
 	public static final field MAX_ARGUMENT_LENGTH I
 	public static final field MAX_COMMAND_DEPTH I
 	public static final field MAX_DECLARATIONS I
 	public static final field MAX_REPEATS I
+	public static final field MAX_SUGGESTIONS I
+	public static final field MAX_TABLE_COLUMNS I
+	public static final field MAX_TABLE_ROWS I
 }
 
 public final class com/davils/klix/core/MainsKt {
 	public static final fun main (Lcom/davils/klix/core/Cli;[Ljava/lang/String;)Ljava/lang/Void;
+}
+
+public final class com/davils/klix/core/Message : java/lang/Enum {
+	public static final field ALIAS_DESCRIPTION Lcom/davils/klix/core/Message;
+	public static final field ANSWERS_DIFFER Lcom/davils/klix/core/Message;
+	public static final field ANSWER_NEEDED Lcom/davils/klix/core/Message;
+	public static final field ARGUMENTS Lcom/davils/klix/core/Message;
+	public static final field ARGUMENT_FILE_FAILED Lcom/davils/klix/core/Message;
+	public static final field ARGUMENT_FILE_TOO_LARGE Lcom/davils/klix/core/Message;
+	public static final field ARGUMENT_FILE_UNFINISHED Lcom/davils/klix/core/Message;
+	public static final field ARGUMENT_TOO_LONG Lcom/davils/klix/core/Message;
+	public static final field CANCELLED Lcom/davils/klix/core/Message;
+	public static final field COMMANDS Lcom/davils/klix/core/Message;
+	public static final field COMMAND_PLACEHOLDER Lcom/davils/klix/core/Message;
+	public static final field COMMAND_REPEATED Lcom/davils/klix/core/Message;
+	public static final field COMPLETION_DESCRIPTION Lcom/davils/klix/core/Message;
+	public static final field CONTRADICTION Lcom/davils/klix/core/Message;
+	public static final field DEPRECATED Lcom/davils/klix/core/Message;
+	public static final field DEPRECATED_WITH_ADVICE Lcom/davils/klix/core/Message;
+	public static final field DETAIL_CHOICES Lcom/davils/klix/core/Message;
+	public static final field DETAIL_DEFAULT Lcom/davils/klix/core/Message;
+	public static final field DETAIL_DEPRECATED Lcom/davils/klix/core/Message;
+	public static final field DETAIL_ENVIRONMENT Lcom/davils/klix/core/Message;
+	public static final field DETAIL_REPEATABLE Lcom/davils/klix/core/Message;
+	public static final field DETAIL_REQUIRED Lcom/davils/klix/core/Message;
+	public static final field ENVIRONMENT_VARIABLE Lcom/davils/klix/core/Message;
+	public static final field ERROR_LABEL Lcom/davils/klix/core/Message;
+	public static final field EXCLUSIVE Lcom/davils/klix/core/Message;
+	public static final field EXPOSED Lcom/davils/klix/core/Message;
+	public static final field GIVEN_TOO_OFTEN Lcom/davils/klix/core/Message;
+	public static final field GIVEN_TWICE Lcom/davils/klix/core/Message;
+	public static final field HELP_DESCRIPTION Lcom/davils/klix/core/Message;
+	public static final field INVALID_VALUE Lcom/davils/klix/core/Message;
+	public static final field INVALID_VALUE_FROM Lcom/davils/klix/core/Message;
+	public static final field MISSING_ARGUMENT Lcom/davils/klix/core/Message;
+	public static final field MISSING_OPTION Lcom/davils/klix/core/Message;
+	public static final field MISSING_OPTION_AND_VARIABLE Lcom/davils/klix/core/Message;
+	public static final field MULTI_SELECT_HINT Lcom/davils/klix/core/Message;
+	public static final field NO Lcom/davils/klix/core/Message;
+	public static final field NOTHING_CHOSEN Lcom/davils/klix/core/Message;
+	public static final field NOT_ALLOWED Lcom/davils/klix/core/Message;
+	public static final field NO_CHOICE Lcom/davils/klix/core/Message;
+	public static final field NO_PAIR Lcom/davils/klix/core/Message;
+	public static final field NO_TERMINAL Lcom/davils/klix/core/Message;
+	public static final field NO_VALUE_TAKEN Lcom/davils/klix/core/Message;
+	public static final field ONE_NEEDED Lcom/davils/klix/core/Message;
+	public static final field ONLY_WITH Lcom/davils/klix/core/Message;
+	public static final field OPTIONS Lcom/davils/klix/core/Message;
+	public static final field OPTIONS_PLACEHOLDER Lcom/davils/klix/core/Message;
+	public static final field OTHERS_NEEDED Lcom/davils/klix/core/Message;
+	public static final field PAIR_REPEATED Lcom/davils/klix/core/Message;
+	public static final field PROMPT_DEFAULT Lcom/davils/klix/core/Message;
+	public static final field SEE_HELP Lcom/davils/klix/core/Message;
+	public static final field SELECT_HINT Lcom/davils/klix/core/Message;
+	public static final field SOURCE_FAILED Lcom/davils/klix/core/Message;
+	public static final field SOURCE_TOO_LARGE Lcom/davils/klix/core/Message;
+	public static final field SUGGESTION Lcom/davils/klix/core/Message;
+	public static final field TOGETHER Lcom/davils/klix/core/Message;
+	public static final field TOO_FEW_ARGUMENTS Lcom/davils/klix/core/Message;
+	public static final field TOO_MANY_ARGUMENTS Lcom/davils/klix/core/Message;
+	public static final field TOO_MANY_VALUES Lcom/davils/klix/core/Message;
+	public static final field TYPING_HIDDEN Lcom/davils/klix/core/Message;
+	public static final field UNEXPECTED_ARGUMENT Lcom/davils/klix/core/Message;
+	public static final field UNEXPECTED_ARGUMENT_AFTER_OPTION Lcom/davils/klix/core/Message;
+	public static final field UNEXPECTED_FAILURE Lcom/davils/klix/core/Message;
+	public static final field UNKNOWN_COMMAND Lcom/davils/klix/core/Message;
+	public static final field UNKNOWN_COMMAND_AFTER_OPTION Lcom/davils/klix/core/Message;
+	public static final field UNKNOWN_OPTION Lcom/davils/klix/core/Message;
+	public static final field UNKNOWN_TYPE Lcom/davils/klix/core/Message;
+	public static final field UNREADABLE Lcom/davils/klix/core/Message;
+	public static final field USAGE Lcom/davils/klix/core/Message;
+	public static final field VALUES_NEEDED Lcom/davils/klix/core/Message;
+	public static final field VALUE_NEEDED Lcom/davils/klix/core/Message;
+	public static final field VALUE_SOURCE Lcom/davils/klix/core/Message;
+	public static final field VALUE_WARNING Lcom/davils/klix/core/Message;
+	public static final field VARIABLE_TOO_LONG Lcom/davils/klix/core/Message;
+	public static final field VERSION_DESCRIPTION Lcom/davils/klix/core/Message;
+	public static final field WARNING_LABEL Lcom/davils/klix/core/Message;
+	public static final field YES Lcom/davils/klix/core/Message;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getText ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Message;
+	public static fun values ()[Lcom/davils/klix/core/Message;
+}
+
+public final class com/davils/klix/core/ProgressScope {
+	public final fun advance (J)V
+	public static synthetic fun advance$default (Lcom/davils/klix/core/ProgressScope;JILjava/lang/Object;)V
+	public final fun getDone ()J
+	public final fun getTotal ()J
 }
 
 public final class com/davils/klix/core/RunScope {
@@ -42,12 +151,25 @@ public final class com/davils/klix/core/RunScope {
 	public static synthetic fun failIf-0TnOCYM$default (Lcom/davils/klix/core/RunScope;ZLjava/lang/String;IILjava/lang/Object;)V
 	public final fun getTerminal ()Lcom/davils/klix/core/Terminal;
 	public final fun multiSelect (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun newSecret (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun progress (Ljava/lang/String;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun secret (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun select (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun spinner (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun styled (Ljava/lang/String;[Lcom/davils/klix/core/Style;)Ljava/lang/String;
 	public final fun success (Ljava/lang/String;)V
+	public final fun table (Lkotlin/jvm/functions/Function1;)V
 	public final fun warning (Ljava/lang/String;)V
+}
+
+public final class com/davils/klix/core/Shell : java/lang/Enum {
+	public static final field BASH Lcom/davils/klix/core/Shell;
+	public static final field FISH Lcom/davils/klix/core/Shell;
+	public static final field ZSH Lcom/davils/klix/core/Shell;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Shell;
+	public static fun values ()[Lcom/davils/klix/core/Shell;
 }
 
 public final class com/davils/klix/core/Style : java/lang/Enum {
@@ -65,6 +187,23 @@ public final class com/davils/klix/core/Style : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Style;
 	public static fun values ()[Lcom/davils/klix/core/Style;
+}
+
+public final class com/davils/klix/core/Suggested : java/lang/Enum {
+	public static final field DIRECTORIES Lcom/davils/klix/core/Suggested;
+	public static final field FILES Lcom/davils/klix/core/Suggested;
+	public static final field HOSTS Lcom/davils/klix/core/Suggested;
+	public static final field USERS Lcom/davils/klix/core/Suggested;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/davils/klix/core/Suggested;
+	public static fun values ()[Lcom/davils/klix/core/Suggested;
+}
+
+public final class com/davils/klix/core/TableScope {
+	public final fun column (Ljava/lang/String;Lcom/davils/klix/core/Alignment;)V
+	public static synthetic fun column$default (Lcom/davils/klix/core/TableScope;Ljava/lang/String;Lcom/davils/klix/core/Alignment;ILjava/lang/Object;)V
+	public final fun row (Ljava/util/List;)V
+	public final fun row ([Ljava/lang/String;)V
 }
 
 public abstract interface class com/davils/klix/core/Terminal {
@@ -86,7 +225,21 @@ public final class com/davils/klix/core/Terminal$Companion {
 	public final fun standard ()Lcom/davils/klix/core/Terminal;
 }
 
-public final class com/davils/klix/core/declaration/CommandBuilder {
+public abstract interface class com/davils/klix/core/ValueSource {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun read (Lcom/davils/klix/core/ValueSourceKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/davils/klix/core/ValueSourceKey {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommand ()Ljava/util/List;
+	public final fun getDotted ()Ljava/lang/String;
+	public final fun getOption ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/klix/core/declaration/CommandBuilder : com/davils/klix/core/declaration/CommandDeclarations {
 	public final fun argument (Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
 	public final fun argument (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
 	public static synthetic fun argument$default (Lcom/davils/klix/core/declaration/CommandBuilder;Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
@@ -119,17 +272,102 @@ public final class com/davils/klix/core/declaration/CommandBuilder {
 	public final fun setVersion (Ljava/lang/String;)V
 }
 
+public abstract class com/davils/klix/core/declaration/CommandDeclarations : com/davils/klix/core/declaration/ValueDeclarations {
+	public synthetic fun <init> (Ljava/util/List;Lcom/davils/klix/core/internal/TreeSettings;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun alias (Ljava/lang/String;[Ljava/lang/String;)V
+	public final fun argumentFiles (Lcom/davils/klix/core/ArgumentFileReader;)V
+	public final fun before (Lkotlin/jvm/functions/Function2;)V
+	public final fun chainsCommands ()V
+	public final fun completion ()V
+	public final fun deprecated (Ljava/lang/String;)V
+	public static synthetic fun deprecated$default (Lcom/davils/klix/core/declaration/CommandDeclarations;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun environmentPrefix (Ljava/lang/String;)V
+	public final fun exclusive ([Ljava/lang/String;Z)V
+	public static synthetic fun exclusive$default (Lcom/davils/klix/core/declaration/CommandDeclarations;[Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun getEpilog ()Ljava/lang/String;
+	public final fun group (Ljava/lang/String;Ljava/lang/String;)Lcom/davils/klix/core/declaration/OptionGroup;
+	public static synthetic fun group$default (Lcom/davils/klix/core/declaration/CommandDeclarations;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/OptionGroup;
+	public final fun helpsWhenEmpty ()V
+	public final fun hidden ()V
+	public final fun ignoresCase ()V
+	public final fun information ([Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun information$default (Lcom/davils/klix/core/declaration/CommandDeclarations;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public final fun onlyWith (Ljava/lang/String;Ljava/lang/Object;[Ljava/lang/String;)V
+	public final fun requires (Ljava/lang/String;[Ljava/lang/String;)V
+	public final fun setEpilog (Ljava/lang/String;)V
+	public final fun source (Lcom/davils/klix/core/ValueSource;)V
+	public final fun together ([Ljava/lang/String;)V
+	public final fun validate (Lkotlin/jvm/functions/Function1;)V
+	public final fun wording (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class com/davils/klix/core/declaration/OptionGroup {
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/davils/klix/core/declaration/ValueBuilder {
+	public final fun check (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public final fun deprecated (Ljava/lang/String;)V
+	public static synthetic fun deprecated$default (Lcom/davils/klix/core/declaration/ValueBuilder;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun describedAs (Ljava/lang/String;)V
 	public final fun fromEnvironment (Ljava/lang/String;)V
+	public final fun hidden ()V
+	public final fun impliedValue (Ljava/lang/Object;)V
+	public final fun inGroup (Lcom/davils/klix/core/declaration/OptionGroup;)V
+	public final fun negatable ()V
+	public final fun noEnvironment ()V
+	public final fun placeholder (Ljava/lang/String;)V
 	public final fun prompt (Ljava/lang/String;)V
+	public final fun prompt (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun sensitive ()V
 	public final fun skipsPrompts ()V
+	public final fun split (Ljava/lang/String;)V
+	public final fun suggests (Lcom/davils/klix/core/Suggested;)V
+	public final fun suggests (Lkotlin/jvm/functions/Function2;)V
+	public final fun takesUnknownOptions ()V
+	public final fun validate (Lkotlin/jvm/functions/Function2;)V
+}
+
+public abstract class com/davils/klix/core/declaration/ValueDeclarations {
+	public final fun arguments (Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun arguments (Ljava/lang/String;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun arguments$default (Lcom/davils/klix/core/declaration/ValueDeclarations;Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun arguments$default (Lcom/davils/klix/core/declaration/ValueDeclarations;Ljava/lang/String;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun counted ([Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun counted$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun derived ([Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lcom/davils/kore/core/arguments/conversion/Converter;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun derived ([Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun derived$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lcom/davils/kore/core/arguments/conversion/Converter;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun derived$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun oneOf ([Lkotlin/Pair;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun oneOf ([Lkotlin/Pair;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun oneOf$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Lkotlin/Pair;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun oneOf$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Lkotlin/Pair;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun pairs ([Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun pairs ([Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun pairs$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun pairs$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun several ([Ljava/lang/String;ILcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun several ([Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun several$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;ILcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun several$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public final fun unique ([Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;)Lcom/davils/klix/core/declaration/ValueHandle;
+	public static synthetic fun unique$default (Lcom/davils/klix/core/declaration/ValueDeclarations;[Ljava/lang/String;Lcom/davils/kore/core/arguments/conversion/Converter;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/davils/klix/core/declaration/ValueHandle;
 }
 
 public final class com/davils/klix/core/declaration/ValueHandle {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getValue (Ljava/lang/Object;Lkotlin/reflect/KProperty;)Ljava/lang/Object;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/klix/core/declaration/ValueRangesKt {
+	public static final fun inRange (Lcom/davils/klix/core/declaration/ValueBuilder;Lkotlin/ranges/ClosedRange;)V
+}
+
+public final class com/davils/klix/core/declaration/WordingBuilder {
+	public final fun translate (Lcom/davils/klix/core/Message;Ljava/lang/String;)V
 }
 

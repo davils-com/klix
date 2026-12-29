@@ -17,93 +17,139 @@
 
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Message
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.arguments.conversion.ChoiceConverter
 import com.davils.kore.core.text.SafeText
-import com.davils.kore.core.Limits as KoreLimits
 
-private const val INDENT: String = "  "
-private const val COLUMN_GAP: String = "  "
 private const val NO_SHORT_NAME: String = "    "
 private const val SECTION_SEPARATOR: String = "\n\n"
 private const val LIST_SEPARATOR: String = ", "
 
-private val helpEntry: HelpEntry = HelpEntry(label = "$HELP_SHORT, $HELP_LONG", text = "Show this help and exit")
-private val versionEntry: HelpEntry = HelpEntry(
-    label = "$NO_SHORT_NAME$VERSION_LONG",
-    text = "Show the version and exit",
-)
+internal fun helpText(command: CommandSpec, columns: Int? = null): String = Help(command, HelpLayout(columns)).text()
 
-internal fun helpText(command: CommandSpec): String {
-    val arguments = command.values.filter { value -> value.kind.isArgument }
-    val options = command.values.filterNot { value -> value.kind.isArgument }
-    val blocks = listOfNotNull(
-        usageOf(command, arguments),
-        describedText(command.description),
-        section(title = "Commands", entries = command.subcommands.map { child -> commandEntry(child) }),
-        section(title = "Arguments", entries = arguments.map { argument -> argumentEntry(argument) }),
-        section(title = "Options", entries = options.map { option -> optionEntry(option) } + builtInEntries(command)),
-    )
-    return blocks.joinToString(separator = SECTION_SEPARATOR, postfix = "\n")
-}
+private class Help(private val command: CommandSpec, private val layout: HelpLayout) {
+    private val wording: Wording = command.settings.wording
+    private val options: List<ValueSpec<*, *>> =
+        command.options.filterNot { option -> option.details.presentation.isHidden }
 
-private fun usageOf(command: CommandSpec, arguments: List<ValueSpec<*, *>>): String {
-    val shownArguments = arguments.map { argument ->
-        argument.displayName.takeIf { argument.kind.isRequired } ?: "[${argument.displayName}]"
+    fun text(): String {
+        val arguments = command.arguments.filterNot { argument -> argument.details.presentation.isHidden }
+        val ungrouped = options.filter { option -> option.details.presentation.group == null }
+        val blocks = listOfNotNull(
+            usage(),
+            layout.paragraph(declared(command.description)),
+            section(Message.COMMANDS, command.visibleCommands.map(::commandEntry) + aliasEntries()),
+            section(Message.ARGUMENTS, arguments.map(::argumentEntry)),
+            section(Message.OPTIONS, ungrouped.map(::optionEntry) + informationEntries() + builtInEntries()),
+        )
+        val closing = listOf(linesOf(command.texts.epilog)).filter { epilog -> epilog.isNotEmpty() }
+        return (blocks + groups() + closing).joinToString(separator = SECTION_SEPARATOR, postfix = "\n")
     }
-    val subcommand = listOfNotNull(
-        "<command>".takeIf { command.subcommands.isNotEmpty() && command.action == null },
-        "[<command>]".takeIf { command.subcommands.isNotEmpty() && command.action != null },
-    )
-    val parts = command.path + "[options]" + shownArguments + subcommand
-    return "Usage: ${parts.joinToString(separator = " ")}"
+
+    private fun usage(): String {
+        val arguments = command.arguments.filterNot { argument -> argument.details.presentation.isHidden }
+        val shownArguments = arguments.map { argument ->
+            argument.usageName.takeIf { argument.isNeeded } ?: "[${argument.usageName}]"
+        }
+        val repeated = "...".takeIf { command.traits.isChaining }.orEmpty()
+        val placeholder = wording.text(Message.COMMAND_PLACEHOLDER) + repeated
+        val subcommand = placeholder.takeIf { command.action == null } ?: "[$placeholder]"
+        val words = shownArguments + listOfNotNull(subcommand.takeIf { command.subcommands.isNotEmpty() })
+        val parts = command.path + wording.text(Message.OPTIONS_PLACEHOLDER) + words
+        return "${wording.text(Message.USAGE)}: ${parts.joinToString(separator = " ")}"
+    }
+
+    private fun section(title: Message, entries: List<HelpEntry>): String? =
+        layout.section(title = wording.text(title), description = "", entries = entries)
+
+    private fun groups(): List<String> {
+        val byGroup = options.groupBy { option -> option.details.presentation.group }
+        return byGroup.mapNotNull { [group, members] ->
+            group?.let { found ->
+                layout.section(
+                    title = declared(found.title),
+                    description = declared(found.description),
+                    entries = members.map(::optionEntry),
+                )
+            }
+        }
+    }
+
+    private fun commandEntry(child: CommandSpec): HelpEntry {
+        val deprecated = "(${wording.text(Message.DETAIL_DEPRECATED)})".takeIf { child.texts.deprecation != null }
+        val texts = listOf(declared(child.description), deprecated.orEmpty())
+        return HelpEntry(label = child.name, text = joinedTexts(texts))
+    }
+
+    private fun aliasEntries(): List<HelpEntry> = command.traits.aliases.map { [name, words] ->
+        val meaning = declared(words.joinToString(separator = " "))
+        HelpEntry(label = name, text = wording.text(Message.ALIAS_DESCRIPTION, "command" to meaning))
+    }
+
+    private fun argumentEntry(argument: ValueSpec<*, *>): HelpEntry =
+        HelpEntry(label = argument.usageName, text = declared(argument.details.description))
+
+    private fun optionEntry(option: ValueSpec<*, *>): HelpEntry {
+        val details = detailsOf(option)
+        val shownDetails = details.joinToString(separator = "; ", prefix = "(", postfix = ")")
+        val texts = listOf(declared(option.details.description), shownDetails.takeIf { details.isNotEmpty() }.orEmpty())
+        return HelpEntry(label = namesOf(option.allNames) + typeOf(option), text = joinedTexts(texts))
+    }
+
+    private fun typeOf(option: ValueSpec<*, *>): String {
+        val name = option.details.presentation.placeholder ?: option.converter.typeName
+        val type = "<${SafeText.text(name)}>"
+        val implied = "[=$type]".takeIf { option.fallbacks.implied != null }
+        val shown = implied ?: " $type".repeat(option.count.first.coerceAtLeast(1))
+        return shown.takeIf { option.kind.isTakingValue }.orEmpty()
+    }
+
+    private fun detailsOf(option: ValueSpec<*, *>): List<String> {
+        val choices = (option.converter as? ChoiceConverter<*>)?.choices
+        val shownChoices = choices?.joinToString(LIST_SEPARATOR) { choice -> SafeText.text(choice) }
+        val variable = command.variableOf(option)
+        return listOfNotNull(
+            wording.text(Message.DETAIL_REQUIRED).takeIf { option.kind == ValueKind.REQUIRED },
+            shownChoices?.let { found -> wording.text(Message.DETAIL_CHOICES, "choices" to found) },
+            defaultOf(option)?.let { value -> wording.text(Message.DETAIL_DEFAULT, "value" to value) },
+            wording.text(Message.DETAIL_REPEATABLE).takeIf { option.isShownRepeatable },
+            variable?.let { name -> wording.text(Message.DETAIL_ENVIRONMENT, "variable" to name) },
+            wording.text(Message.DETAIL_DEPRECATED).takeIf { option.details.presentation.deprecation != null },
+        )
+    }
+
+    private fun defaultOf(option: ValueSpec<*, *>): String? {
+        val names = option.names.takeIf { option.kind == ValueKind.CHOSEN && option.default != null }
+        val chosen = names?.firstOrNull { name -> option.meaningOf(name) == option.default }
+        val plain = option.default?.toString().takeIf { option.kind == ValueKind.DEFAULTED }
+        val found = chosen ?: plain ?: option.fallbacks.shownDefault
+        return found?.let { text -> SafeText.text(text) }.takeUnless { option.details.isSensitive }
+    }
+
+    private fun informationEntries(): List<HelpEntry> = command.traits.information.map { information ->
+        HelpEntry(label = namesOf(information.names), text = declared(information.description))
+    }
+
+    private fun builtInEntries(): List<HelpEntry> {
+        val version = builtIn(VERSION_LONG, Message.VERSION_DESCRIPTION)
+        val completion = builtIn("$COMPLETION_LONG <shell>", Message.COMPLETION_DESCRIPTION)
+        return listOfNotNull(
+            HelpEntry(label = "$HELP_SHORT, $HELP_LONG", text = wording.text(Message.HELP_DESCRIPTION)),
+            version.takeIf { command.isVersionOption(VERSION_LONG) },
+            completion.takeIf { command.isCompletionOption(COMPLETION_LONG) },
+        )
+    }
+
+    private fun builtIn(label: String, text: Message): HelpEntry =
+        HelpEntry(label = NO_SHORT_NAME + label, text = wording.text(text))
 }
 
-private fun section(title: String, entries: List<HelpEntry>): String? {
-    if (entries.isEmpty()) return null
-    val width = entries.maxOf { entry -> entry.label.length }
-    val lines = entries.map { entry -> "$INDENT${entry.label.padEnd(width)}$COLUMN_GAP${entry.text}".trimEnd() }
-    return "$title:\n${lines.joinToString(separator = "\n")}"
+private fun namesOf(names: List<String>): String {
+    val [short, long] = names.partition(::isShortName)
+    val indent = NO_SHORT_NAME.takeIf { short.isEmpty() }.orEmpty()
+    return indent + (short + long).joinToString(LIST_SEPARATOR)
 }
 
-private fun commandEntry(command: CommandSpec): HelpEntry =
-    HelpEntry(label = command.name, text = declared(command.description))
-
-private fun argumentEntry(argument: ValueSpec<*, *>): HelpEntry =
-    HelpEntry(label = argument.displayName, text = declared(argument.details.description))
-
-private fun optionEntry(option: ValueSpec<*, *>): HelpEntry {
-    val shortNames = option.names.filter { name -> isShortName(name) }
-    val names = (shortNames + option.names.filterNot { name -> isShortName(name) }).joinToString(LIST_SEPARATOR)
-    val indent = NO_SHORT_NAME.takeIf { shortNames.isEmpty() }.orEmpty()
-    val type = " <${SafeText.text(option.converter.typeName)}>".takeUnless { option.kind == ValueKind.FLAG }.orEmpty()
-    val description = listOfNotNull(describedText(option.details.description), detailsText(option))
-    return HelpEntry(label = "$indent$names$type", text = description.joinToString(separator = " "))
-}
-
-private fun describedText(description: String): String? = declared(description).takeIf { description.isNotEmpty() }
-
-private fun declared(text: String): String = SafeText.text(text, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
-
-private fun detailsText(option: ValueSpec<*, *>): String? {
-    val details = detailsOf(option)
-    if (details.isEmpty()) return null
-    return details.joinToString(separator = "; ", prefix = "(", postfix = ")")
-}
-
-private fun detailsOf(option: ValueSpec<*, *>): List<String> {
-    val choices = (option.converter as? ChoiceConverter<*>)?.choices
-    val isDefaultShown = option.kind == ValueKind.DEFAULTED && !option.details.isSensitive
-    return listOfNotNull(
-        "required".takeIf { option.kind == ValueKind.REQUIRED },
-        choices?.let { found -> "one of: ${found.joinToString(LIST_SEPARATOR) { choice -> SafeText.text(choice) }}" },
-        option.default?.takeIf { isDefaultShown }?.run { "default: ${SafeText.text(toString())}" },
-        "repeatable".takeIf { option.kind == ValueKind.MULTIPLE },
-        option.details.environmentVariable?.let { variable -> "env: $variable" },
-    )
-}
-
-private fun builtInEntries(command: CommandSpec): List<HelpEntry> {
-    val isVersioned = command.path.size == 1 && command.version != null
-    return listOfNotNull(helpEntry, versionEntry.takeIf { isVersioned })
-}
+private fun joinedTexts(texts: List<String>): String =
+    texts.filter { text -> text.isNotEmpty() }.joinToString(separator = " ")

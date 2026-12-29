@@ -18,12 +18,12 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Limits
+import com.davils.klix.core.Message
 import com.davils.klix.core.Style
 import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 
 private const val INPUT_MARK: String = "› "
-private const val HIDDEN_HINT: String = "  (typing is hidden)"
 private const val HINT_INDENT: String = "  "
 private const val CUT_MARK: String = "…"
 
@@ -33,6 +33,7 @@ internal class TextPrompt(
     private val default: String?,
     private val input: String = "",
     private val problem: String? = null,
+    private val wording: Wording = Wording(),
     private val check: (String) -> String?,
 ) : Prompt<String> {
     override val isCursorShown: Boolean = true
@@ -57,9 +58,12 @@ internal class TextPrompt(
     }
 
     private fun quietHint(): Span? {
-        if (isHidden) return Span(text = HIDDEN_HINT, styles = listOf(Style.DIM))
+        if (isHidden) return Span(text = HINT_INDENT + wording.text(Message.TYPING_HIDDEN), styles = listOf(Style.DIM))
         val shownDefault = default?.takeIf { input.isEmpty() }
-        return shownDefault?.let { text -> Span(text = "$HINT_INDENT(default: $text)", styles = listOf(Style.DIM)) }
+        return shownDefault?.let { text ->
+            val hint = wording.text(Message.PROMPT_DEFAULT, "value" to text)
+            Span(text = HINT_INDENT + hint, styles = listOf(Style.DIM))
+        }
     }
 
     private fun inputLine(width: Int): List<Span> {
@@ -89,6 +93,7 @@ internal class TextPrompt(
         default = default,
         input = input,
         problem = problem,
+        wording = wording,
         check = check,
     )
 }
