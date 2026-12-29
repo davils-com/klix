@@ -31,7 +31,7 @@ import kotlinx.coroutines.runBlocking
  * command ends:
  *
  * ```kotlin
- * fun main(argv: Array<String>) = cli("davils") { … }.main(argv)
+ * fun main(argv: Array<String>): Unit = cli("davils") { … }.main(argv)
  * ```
  *
  * It exists on the JVM and on Kotlin/Native; on Wasm, [Cli.execute] returns the exit code and ending the process is up
@@ -50,7 +50,7 @@ import kotlinx.coroutines.runBlocking
  * @since 1.0.0
  */
 public fun Cli.main(argv: Array<String>): Nothing =
-    runMain(argv = argv, terminal = Terminal.standard()) { code -> endProcess(code) }
+    runMain(argv = argv, terminal = processTerminal()) { code -> endProcess(code) }
 
 private const val SHUTDOWN_NAME: String = "klix"
 
@@ -74,3 +74,10 @@ internal fun Cli.runMain(
 }
 
 internal expect fun endProcess(code: Int): Nothing
+
+internal expect fun occupyStandardStreams()
+
+private fun processTerminal(): Terminal {
+    occupyStandardStreams()
+    return Terminal.standard()
+}

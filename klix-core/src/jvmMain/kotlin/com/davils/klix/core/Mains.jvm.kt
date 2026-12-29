@@ -18,3 +18,5 @@ package com.davils.klix.core
 import kotlin.system.exitProcess
 
 internal actual fun endProcess(code: Int): Nothing = exitProcess(code)
+
+internal actual fun occupyStandardStreams() = Unit
