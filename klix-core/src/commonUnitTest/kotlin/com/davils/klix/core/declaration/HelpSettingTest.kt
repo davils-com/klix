@@ -27,6 +27,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 
 private const val COMMIT: String = "commit"
+private const val OUTPUT: String = "Output"
 private const val TOOL: String = "tool"
 private const val HUNTER: String = "hunter2"
 private const val NARROW: Int = 50
@@ -37,7 +38,7 @@ private val everything: CommandBuilder.() -> Unit = {
     epilog = "Examples:\n  tool a b\n"
     environmentPrefix("TOOL")
     completion()
-    val output = group("Output", description = "How the result is shown")
+    val output = group(OUTPUT, description = "How the result is shown")
     arguments("source") { describedAs("What to copy") }
     argument("target")
     flag("--color", "-c") {
@@ -212,11 +213,24 @@ class HelpSettingTest : FunSpec({
         test("names a group for a log") {
             val shown = mutableListOf<String>()
             cli(TOOL) {
-                shown += group("Output").toString()
+                shown += group(OUTPUT).toString()
                 run {}
             }
 
             shown.first() shouldBe """OptionGroup("Output")"""
         }
+    }
+
+    test("the text of a group keeps the width with its indentation") {
+        val tool = cli(TOOL) {
+            val output = group(OUTPUT, description = "word ".repeat(NARROW).trimEnd())
+            flag("--color") { inGroup(output) }
+            run {}
+        }
+
+        val shown = tool.help(commandPath = emptyList(), columns = NARROW)
+        val described = shown.lines().filter { line -> "word" in line }
+
+        described.all { line -> line.length <= NARROW } shouldBe true
     }
 })

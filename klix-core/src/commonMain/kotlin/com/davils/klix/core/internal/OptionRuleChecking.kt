@@ -16,6 +16,7 @@
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Message
+import com.davils.kore.core.failure.isolated
 
 private const val NAMES: String = "names"
 
@@ -28,16 +29,18 @@ internal class OptionRuleChecking(
 
     fun problems(): List<String> {
         val ruled = command.traits.rules.mapNotNull { rule -> problemOf(rule) }
-        val tied = choices.flatMap { rule -> rule.names }.distinct()
-        return ruled + tied.mapNotNull { name -> misplaced(name) }
+        return ruled + command.options.mapNotNull { option -> misplaced(option) }
     }
 
     fun withheld(): List<ValueSpec<*, *>> = command.options.filter(::isWithheld)
 
     private fun isWithheld(value: ValueSpec<*, *>): Boolean {
-        val rules = choices.filter { rule -> rule.names.any { name -> command.optionNamed(name) == value } }
+        val rules = tying(value)
         return rules.isNotEmpty() && rules.none(::isMet)
     }
+
+    private fun tying(value: ValueSpec<*, *>): List<OptionRule.OnlyWith> =
+        choices.filter { rule -> rule.names.any { name -> command.optionNamed(name) == value } }
 
     private fun problemOf(rule: OptionRule): String? = when (rule) {
         is OptionRule.Exclusive -> exclusiveProblem(rule)
@@ -68,22 +71,33 @@ internal class OptionRuleChecking(
         return wording.text(Message.TOGETHER, NAMES to joined(rule.names)).takeIf { given in 1..<rule.names.size }
     }
 
-    private fun misplaced(name: String): String? {
-        val rules = choices.filter { rule -> name in rule.names }
-        val isUnclear = rules.any(::isUnclear)
-        val isMisplaced = isGiven(name) && !isUnclear && rules.none(::isMet)
-        val conditions = rules.joinToString { rule -> conditionOf(rule) }
-        val problem = wording.text(Message.ONLY_WITH, "option" to shown(name), "condition" to conditions)
-        return problem.takeIf { isMisplaced }
+    private fun misplaced(option: ValueSpec<*, *>): String? {
+        val rules = tying(option)
+        val isGiven = resolved[option]?.isGiven == true
+        val isMisplaced = isGiven && rules.isNotEmpty() && rules.none { rule -> isUnclear(rule) || isMet(rule) }
+        return onlyWith(option, rules).takeIf { isMisplaced }
+    }
+
+    private fun onlyWith(option: ValueSpec<*, *>, rules: List<OptionRule.OnlyWith>): String {
+        val conditions = rules.mapNotNull { rule -> conditionOf(rule) }
+        val message = Message.ONLY_WITHOUT.takeIf { conditions.isEmpty() } ?: Message.ONLY_WITH
+        val named = conditions.ifEmpty { rules.map { rule -> rule.option } }
+        return wording.text(message, "option" to shown(option.displayName), "condition" to joined(named))
     }
 
     private fun isUnclear(rule: OptionRule.OnlyWith): Boolean = found(rule.option).any { it.problems.isNotEmpty() }
 
-    private fun conditionOf(rule: OptionRule.OnlyWith): String {
+    private fun conditionOf(rule: OptionRule.OnlyWith): String? {
         val option = rule.option
         val deciding = command.optionNamed(option)
-        val isSwitch = deciding != null && deciding.kind == ValueKind.FLAG
-        return shown(option.takeIf { isSwitch } ?: "$option ${rule.value}")
+        val switches = deciding?.takeUnless { found -> found.kind.isTakingValue } ?: return "$option ${rule.value}"
+        val names = listOf(option) + switches.allNames
+        return names.firstOrNull { name -> valueOf(switches, name) == rule.value }
+    }
+
+    private fun valueOf(option: ValueSpec<*, *>, name: String): Any? {
+        if (option.kind == ValueKind.FLAG) return name !in option.negatedNames
+        return isolated { option.converter.convert(name) }.getOrNull()
     }
 
     private fun isMet(rule: OptionRule.OnlyWith): Boolean = found(rule.option).any { rule.value in it.values }

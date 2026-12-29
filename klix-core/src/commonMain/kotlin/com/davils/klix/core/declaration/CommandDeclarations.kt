@@ -104,6 +104,8 @@ public sealed class CommandDeclarations(
     /**
      * Makes an option need others: when [option] is given, each of [others] has to be given too.
      *
+     * None of them may ask a question.
+     *
      * @param option a long name of the option that needs the others.
      * @param others one long name of each option it needs.
      * @since 1.1.0
@@ -129,7 +131,8 @@ public sealed class CommandDeclarations(
      *
      * Without that value a tied option may not be given, and a required one is not missing; its value cannot be read
      * then. With that value a required one is required. An option that several calls name belongs to each of their
-     * values. A tied option may not ask a question.
+     * values. A tied option may not ask a question. It counts as given when the command line, its environment
+     * variable or a source gives it, so a shared configuration should name only the options of the value it chooses.
      *
      * @param option a long name of the option that decides; it may not be sensitive.
      * @param value the converted value [option] must have.
@@ -144,7 +147,8 @@ public sealed class CommandDeclarations(
      * Declares another word for a subcommand, alone or with the first of its arguments:
      * `alias("ci", "commit", "--all")`.
      *
-     * klix reads the words in place of the alias. They are not read as an alias again.
+     * klix reads the words in place of the alias. The first of them is a command and never another
+     * alias.
      *
      * @param name the other word, in kebab case.
      * @param words the name of a subcommand of this command and the arguments that follow it.
@@ -277,7 +281,7 @@ public sealed class CommandDeclarations(
      * The file holds arguments separated by spaces and line breaks. Quotation marks, single or double, keep a text
      * together, a backslash outside single ones takes the next character as it is, and `#` at the start of a word
      * begins a comment. The arguments of a file are not read as argument files again. `@@name` is the argument `@name`,
-     * and after `--` nothing is a file.
+     * and after `--` nothing is a file. The value of an option is never one either: `--token @text` is that text.
      *
      * Whoever writes the command line chooses the file, so a tool that runs with more rights than its caller must not
      * declare it. Only the root command may.

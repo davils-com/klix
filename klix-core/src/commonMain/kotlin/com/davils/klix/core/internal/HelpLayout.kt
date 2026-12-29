@@ -20,15 +20,15 @@ private const val COLUMN_GAP: String = "  "
 private const val LEAST_TEXT_WIDTH: Int = 24
 
 internal class HelpLayout(private val columns: Int?) {
-    fun paragraph(text: String): String? {
-        val lines = wrapped(text, width = columns ?: Int.MAX_VALUE)
+    fun paragraph(text: String, indent: String = ""): String? {
+        val lines = wrapped(text, width = (columns ?: Int.MAX_VALUE) - indent.length).map { line -> indent + line }
         return lines.joinToString(separator = "\n").takeIf { text.isNotEmpty() }
     }
 
     fun section(title: String, description: String, entries: List<HelpEntry>): String? {
         if (entries.isEmpty()) return null
         val width = entries.maxOf { entry -> entry.label.length }
-        val introduction = listOfNotNull("$title:", paragraph(description)?.prependIndent(INDENT))
+        val introduction = listOfNotNull("$title:", paragraph(description, indent = INDENT))
         return (introduction + entries.flatMap { entry -> linesOf(entry, width) }).joinToString(separator = "\n")
     }
 

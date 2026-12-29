@@ -18,7 +18,7 @@ package com.davils.klix.core.internal
 import com.davils.klix.core.Message
 
 internal class WordReading(private val state: ReadingState) {
-    private val words: MutableMap<CommandSpec, MutableList<String>> = linkedMapOf()
+    private val words: MutableMap<CommandSpec, MutableList<GivenWord>> = linkedMapOf()
 
     fun readWord(token: String) {
         val isNextInChain = state.chaining != null && !hasRoom()
@@ -27,9 +27,11 @@ internal class WordReading(private val state: ReadingState) {
         readArgument(token)
     }
 
-    fun readArgument(token: String) {
+    fun readArgument(token: String, isPassedOn: Boolean = false) {
         if (hasRoom()) {
-            words.getOrPut(state.current) { mutableListOf() } += token
+            val isConcealed = state.isDoubtful || isPassedOn
+            words.getOrPut(state.current) { mutableListOf() } += GivenWord(text = token, isConcealed = isConcealed)
+            state.keepUnknown()
             return
         }
         state.refuseWord(
@@ -42,7 +44,7 @@ internal class WordReading(private val state: ReadingState) {
 
     fun assign() {
         words.forEach { [command, given] ->
-            assignedWords(command.arguments, given).forEach { [argument, texts] -> state.given.record(argument, texts) }
+            assignedWords(command.arguments, given).forEach { [argument, words] -> record(argument, words) }
         }
     }
 
@@ -50,8 +52,13 @@ internal class WordReading(private val state: ReadingState) {
 
     fun nextArgument(): ValueSpec<*, *>? {
         val given = words[state.current].orEmpty()
-        val assigned = assignedWords(state.current.arguments, given + "")
+        val assigned = assignedWords(state.current.arguments, given + GivenWord(text = "", isConcealed = false))
         return assigned.keys.lastOrNull().takeIf { hasRoom() }
+    }
+
+    private fun record(argument: ValueSpec<*, *>, words: List<GivenWord>) {
+        state.given.record(argument, words.map { word -> word.text })
+        if (words.any { word -> word.isConcealed }) state.given.conceal(argument)
     }
 
     private fun readCommand(token: String) {

@@ -39,6 +39,9 @@ private fun TableScope.files() {
     row(LONG, "1024")
 }
 
+private const val OVERLONG: Int = 500
+private const val ALIGNED: Int = 100
+
 class TableTest : FunSpec({
     context("a table") {
         test("aligns its columns") {
@@ -108,5 +111,30 @@ class TableTest : FunSpec({
             scope.row("a")
             shouldThrow<IllegalArgumentException> { scope.column("y") }
         }
+    }
+
+    test("a table that is not cut to a terminal holds every cell whole") {
+        val cell = "\uD83D\uDE00".repeat(Limits.MAX_TABLE_ROWS / 2)
+        val scope = TableScope()
+        val terminal = RecordingTerminal()
+        scope.column("x")
+        scope.row(cell)
+
+        scope.build().writeTo(terminal)
+
+        terminal.stdout.lines()[1] shouldBe cell
+    }
+
+    test("a long cell does not widen every other row") {
+        val shown = written {
+            column("a")
+            column("b")
+            row("x".repeat(OVERLONG), "y")
+            row("x", "y")
+        }
+
+        val lines = shown.lines()
+        lines[1] shouldBe "x".repeat(OVERLONG) + "  y"
+        lines[2] shouldBe "x".padEnd(ALIGNED) + "  y"
     }
 })

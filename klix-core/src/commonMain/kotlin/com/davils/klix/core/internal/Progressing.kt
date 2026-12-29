@@ -38,14 +38,14 @@ internal suspend fun <T> progressing(
     interval: Duration,
     block: suspend ProgressScope.() -> T,
 ): T {
-    require(total > 0L) { "The total of a progress must be positive, but was $total" }
+    require(total >= 0L) { "The total of a progress must not be negative, but was $total" }
     val scope = ProgressScope(total)
     val line = { progressLine(terminal = terminal, label = label, done = scope.done, total = total) }
     return animated(terminal = terminal, label = label, interval = interval, line = line) { scope.block() }
 }
 
 private fun progressLine(terminal: Terminal, label: String, done: Long, total: Long): String {
-    val share = done.toDouble() / total
+    val share = (done.toDouble() / total).takeIf { total > 0L } ?: 1.0
     val percent = "${(share * WHOLE).toInt()}".padStart(PERCENT_WIDTH)
     val room = terminal.columns - TEXT_WIDTH - shownWidth(label)
     val width = room.coerceIn(minimumValue = LEAST_BAR_WIDTH, maximumValue = MOST_BAR_WIDTH)

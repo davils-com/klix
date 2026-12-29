@@ -98,7 +98,7 @@ private class Help(private val command: CommandSpec, private val layout: HelpLay
     }
 
     private fun typeOf(option: ValueSpec<*, *>): String {
-        val name = option.details.presentation.placeholder ?: option.converter.typeName
+        val name = option.details.presentation.placeholder ?: option.typeName
         val type = "<${SafeText.text(name)}>"
         val implied = "[=$type]".takeIf { option.fallbacks.implied != null }
         val shown = implied ?: " $type".repeat(option.count.first.coerceAtLeast(1))
@@ -106,7 +106,7 @@ private class Help(private val command: CommandSpec, private val layout: HelpLay
     }
 
     private fun detailsOf(option: ValueSpec<*, *>): List<String> {
-        val choices = (option.converter as? ChoiceConverter<*>)?.choices
+        val choices = (option.converter as? ChoiceConverter<*>)?.choices.takeUnless { option.details.isSensitive }
         val shownChoices = choices?.joinToString(LIST_SEPARATOR) { choice -> SafeText.text(choice) }
         val variable = command.variableOf(option)
         return listOfNotNull(
@@ -122,7 +122,7 @@ private class Help(private val command: CommandSpec, private val layout: HelpLay
     private fun defaultOf(option: ValueSpec<*, *>): String? {
         val names = option.names.takeIf { option.kind == ValueKind.CHOSEN && option.default != null }
         val chosen = names?.firstOrNull { name -> option.meaningOf(name) == option.default }
-        val plain = option.default?.toString().takeIf { option.kind == ValueKind.DEFAULTED }
+        val plain = option.defaultText.takeIf { option.kind == ValueKind.DEFAULTED }
         val found = chosen ?: plain ?: option.fallbacks.shownDefault
         return found?.let { text -> SafeText.text(text) }.takeUnless { option.details.isSensitive }
     }

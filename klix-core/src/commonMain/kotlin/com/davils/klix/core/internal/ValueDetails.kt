@@ -25,4 +25,13 @@ internal class ValueDetails(
 ) {
     val description: String get() = presentation.description
     val question: String? get() = asking?.text
+
+    fun concealed(): ValueDetails = ValueDetails(
+        presentation = presentation,
+        origins = origins,
+        asking = asking,
+        suggesting = suggesting,
+        isSensitive = true,
+        isSkippingPrompts = isSkippingPrompts,
+    )
 }

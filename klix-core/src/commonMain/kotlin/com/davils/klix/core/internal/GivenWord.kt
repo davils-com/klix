@@ -15,4 +15,4 @@
  */
 package com.davils.klix.core.internal
 
-internal class Expansion(val arguments: List<String>, val problems: List<String>)
+internal class GivenWord(val text: String, val isConcealed: Boolean)

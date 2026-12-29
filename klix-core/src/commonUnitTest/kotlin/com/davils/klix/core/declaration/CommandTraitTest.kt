@@ -64,6 +64,8 @@ private val committing: CommandBuilder.() -> Unit = {
     }
 }
 
+private const val LONG: Int = 5_000
+
 class CommandTraitTest : FunSpec({
     context("chained commands") {
         test("run in turn after what runs before them") {
@@ -214,5 +216,23 @@ class CommandTraitTest : FunSpec({
             ran("old", "--mode", "x", declaration = declaration).stderr shouldBe
                 """warning: "tool old" is deprecated: use new""" + "\n" + """warning: "--mode" is deprecated""" + "\n"
         }
+    }
+
+    test("an empty command does not hide an earlier problem behind its help") {
+        problemsOf("--fats", "a") {
+            command("a") {
+                helpsWhenEmpty()
+                run {}
+            }
+        } shouldContainExactly listOf("""error: unknown option "--fats"""")
+    }
+
+    test("a long line of an information is written whole") {
+        val license = "x\u001B".repeat(LONG)
+
+        ran(LICENSE) {
+            information(LICENSE) { license }
+            run {}
+        }.stdout shouldBe "x\\u{001B}".repeat(LONG) + "\n"
     }
 })

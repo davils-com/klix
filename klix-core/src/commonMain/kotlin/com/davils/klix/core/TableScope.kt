@@ -18,6 +18,7 @@ package com.davils.klix.core
 import com.davils.klix.core.internal.Table
 import com.davils.klix.core.internal.TableColumn
 import com.davils.klix.core.internal.declared
+import com.davils.klix.core.internal.whole
 import com.davils.kore.core.annotation.DavilsDsl
 
 /**
@@ -69,7 +70,7 @@ public class TableScope internal constructor() {
     public fun row(cells: List<String>) {
         require(cells.size == columns.size) { "A row needs ${columns.size} cells, but has ${cells.size}" }
         require(rows.size < Limits.MAX_TABLE_ROWS) { "A table has at most ${Limits.MAX_TABLE_ROWS} rows" }
-        rows += cells.map(::declared)
+        rows += cells.map(::whole)
     }
 
     internal fun build(): Table {

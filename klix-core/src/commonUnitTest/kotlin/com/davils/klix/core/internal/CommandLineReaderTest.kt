@@ -43,15 +43,15 @@ private const val HELP: String = "--help"
 private const val VERSION: String = "--version"
 private const val UNKNOWN_VERSION: String = """unknown option "--version""""
 
-private fun readAll(argv: List<String>): CommandLine = CommandLineReader(initializer().declare()).read(argv)
+private suspend fun readAll(argv: List<String>): CommandLine = CommandLineReader(initializer().declare()).read(argv)
 
-private fun read(vararg argv: String): CommandLine = readAll(argv.toList())
+private suspend fun read(vararg argv: String): CommandLine = readAll(argv.toList())
 
-private fun problemsOf(vararg argv: String): List<String> = readAll(argv.toList()).problems
+private suspend fun problemsOf(vararg argv: String): List<String> = readAll(argv.toList()).problems
 
-private fun problemsOfAll(argv: List<String>): List<String> = readAll(argv).problems
+private suspend fun problemsOfAll(argv: List<String>): List<String> = readAll(argv).problems
 
-private fun valuesOf(vararg argv: String): Map<String, List<String>> =
+private suspend fun valuesOf(vararg argv: String): Map<String, List<String>> =
     readAll(argv.toList()).raw.mapKeys { (value, _) -> value.displayName }
 
 class CommandLineReaderTest : FunSpec({

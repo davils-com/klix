@@ -21,5 +21,6 @@ internal class CompletionPosition(
     val given: GivenValues,
     val option: ValueSpec<*, *>?,
     val argument: ValueSpec<*, *>?,
+    val isShellNeeded: Boolean,
     val isAfterDashes: Boolean,
 )

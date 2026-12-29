@@ -62,8 +62,7 @@ internal class ValuePrompting(
         if (spec.kind == ValueKind.MULTIPLE) return severalSelected(question, choices)
         val isOmittable = spec.kind in omittableKinds
         val shown = choices + listOfNotNull(wording.text(Message.NO_CHOICE).takeIf { isOmittable })
-        val defaultText = spec.default?.toString()
-        val start = shown.lastIndex.takeIf { isOmittable } ?: choices.indexOfFirst { choice -> choice == defaultText }
+        val start = shown.lastIndex.takeIf { isOmittable } ?: choices.indexOfFirst { text -> isDefault(spec, text) }
         val prompt = SelectPrompt(
             question = question,
             choices = shown,
@@ -77,22 +76,34 @@ internal class ValuePrompting(
         var problem: String? = null
         while (true) {
             var accepted: List<T> = emptyList()
+            var isSkipped = false
             val prompt = TextPrompt(
                 question = asking.text,
                 isHidden = spec.details.isSensitive,
-                default = spec.default?.toString(),
+                default = spec.defaultText,
                 problem = problem,
                 wording = wording,
-            ) { input -> problemOf(spec, input) { values -> accepted = values } }
+            ) { input ->
+                isSkipped = input.isEmpty()
+                problemOf(spec, input) { values -> accepted = values }
+            }
             val text = asked(terminal, prompt, wording)
+            if (isSkipped) return accepted
             problem = repetitionProblem(spec, asking, text) ?: checkProblem(spec, accepted)
             if (problem == null) return accepted
         }
     }
 
     private suspend fun <T : Any> checkProblem(spec: ValueSpec<T, *>, accepted: List<T>): String? {
-        val value = accepted.singleOrNull()?.takeIf { found -> found != spec.default } ?: return null
+        val value = accepted.singleOrNull() ?: return null
         return converting.checkProblem(spec, value)
+    }
+
+    private fun <T : Any> isDefault(spec: ValueSpec<T, *>, text: String): Boolean {
+        val default = spec.default ?: return false
+        val written = converting.read(spec, default.toString())
+        val converted = converting.read(spec, text)
+        return converted.values.any { value -> value == default || value in written.values }
     }
 
     private suspend fun repetitionProblem(spec: ValueSpec<*, *>, asking: ValueQuestion, text: String): String? {

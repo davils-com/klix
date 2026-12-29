@@ -42,6 +42,9 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -408,5 +411,24 @@ class ExecuteTest : FunSpec({
                 ) { program.execute(emptyList(), emptyMap(), RecordingTerminal()) }
             }
         }
+    }
+
+    test("a cancelled caller starts no further command of a chain") {
+        val ran = mutableListOf<String>()
+        val tool = cli("tool") {
+            chainsCommands()
+            command("a") {
+                run {
+                    ran += "a"
+                    currentCoroutineContext().cancel()
+                }
+            }
+            command("b") { run { ran += "b" } }
+        }
+
+        shouldThrow<CancellationException> {
+            coroutineScope { tool.execute(argv = listOf("a", "b"), terminal = RecordingTerminal()) }
+        }
+        ran shouldBe listOf("a")
     }
 })

@@ -23,7 +23,7 @@ internal class Prepared(
     val isPrompting: Boolean,
 ) {
     val awaited: List<ValueSpec<*, *>> get() = specsOf(ValueOrigin.AWAITED)
-    val derived: List<ValueSpec<*, *>> get() = specsOf(ValueOrigin.DERIVED)
+    val derived: List<ValueSpec<*, *>> get() = specsOf(ValueOrigin.DERIVED) - withheld
 
     fun bind() {
         withheld.forEach { value -> value.withhold() }

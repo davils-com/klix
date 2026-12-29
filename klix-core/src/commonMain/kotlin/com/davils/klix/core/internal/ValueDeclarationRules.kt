@@ -77,6 +77,8 @@ private fun questionProblems(label: String, name: String, value: ValueSpec<*, *>
             .takeIf { value.kind == ValueKind.MULTIPLE && !isChoice },
         "$label lets $name prompt, which a value of its kind may not".takeUnless { value.kind.isPromptable },
         "$label declares a question for $name, which skips prompts".takeIf { value.details.isSkippingPrompts },
+        "$label declares a question for $name, a sensitive flag, whose answer would show"
+            .takeIf { value.kind == ValueKind.FLAG && value.details.isSensitive },
         "$label repeats the question for $name, which is chosen and not typed"
             .takeIf { asking.repeated != null && !isTyped },
     )

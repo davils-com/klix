@@ -13,10 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(DavilsInternal::class)
+
 package com.davils.klix.core.internal
 
 import com.davils.klix.core.Message
 import com.davils.klix.core.Shell
+import com.davils.kore.core.annotation.DavilsInternal
+import com.davils.kore.core.text.SafeText
 
 internal class ReadingState(val root: CommandSpec, argv: List<String>) {
     val wording: Wording = root.settings.wording
@@ -30,19 +34,47 @@ internal class ReadingState(val root: CommandSpec, argv: List<String>) {
     var information: InformationSpec? = null
     var shell: Shell? = null
     var pendingOption: ValueSpec<*, *>? = null
+    var isShellNeeded: Boolean = false
     var isAfterDashes: Boolean = false
     var isStopped: Boolean = false
+    var isUnread: Boolean = false
+        private set
     var isEmpty: Boolean = true
     private var unknownBefore: String? = null
     private var unknownNow: String? = null
+    private var isSecretBefore: Boolean = false
+    private var isSecretNow: Boolean = false
 
     val current: CommandSpec get() = path.last()
+    val isDoubtful: Boolean get() = unknownBefore != null || isSecretBefore
     val isReading: Boolean get() = request == Request.RUN && !isStopped && !cursor.isAtEnd
 
     fun advance() {
         isEmpty = false
         unknownBefore = unknownNow
         unknownNow = null
+        isSecretBefore = isSecretNow
+        isSecretNow = false
+    }
+
+    fun replaceWith(expanded: FileWords) {
+        problems += expanded.problems
+        isUnread = expanded.problems.isNotEmpty()
+        isStopped = isUnread
+        cursor.insert(expanded.words)
+    }
+
+    fun expectSecret() {
+        isSecretNow = true
+    }
+
+    fun keepUnknown() {
+        unknownNow = unknownBefore
+    }
+
+    fun keepDoubt() {
+        unknownNow = unknownBefore
+        isSecretNow = isSecretBefore
     }
 
     fun refuse(message: Message, vararg values: Pair<String, Any>) {
@@ -58,15 +90,16 @@ internal class ReadingState(val root: CommandSpec, argv: List<String>) {
 
     fun refuseWord(token: String, plain: Message, afterOption: Message, subject: String) {
         val option = unknownBefore
+        keepDoubt()
         if (option == null) {
-            refuse(plain, subject to shown(token))
+            refuse(plain, subject to (SafeText.REDACTED.takeIf { isSecretBefore } ?: shown(token)))
             return
         }
         refuse(afterOption, "option" to shown(option))
     }
 
     fun refuseCommand(token: String, parent: CommandSpec) {
-        if (unknownBefore != null) {
+        if (isDoubtful) {
             refuseWord(
                 token = token,
                 plain = Message.UNKNOWN_COMMAND,

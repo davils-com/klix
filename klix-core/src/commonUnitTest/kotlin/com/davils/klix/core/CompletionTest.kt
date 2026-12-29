@@ -39,6 +39,7 @@ private const val FILES: String = "files"
 private const val LIBRARY: String = "library"
 private const val SERVICE: String = "service"
 private const val COMPLETE: String = "__complete"
+private const val GENERATE: String = "--generate-completion"
 private const val TOOL: String = "tool"
 
 private val completing: CommandBuilder.() -> Unit = {
@@ -164,7 +165,7 @@ class CompletionTest : FunSpec({
 
     context("a completion script") {
         withData(nameFn = { shell -> "of ${shell.label} is written by the option" }, Shell.entries) { shell ->
-            val written = ran("--generate-completion", shell.label, declaration = completing).stdout
+            val written = ran(GENERATE, shell.label, declaration = completing).stdout
 
             written shouldBe cli(TOOL, completing).completionScript(shell)
             written shouldContain "command tool __complete"
@@ -181,12 +182,27 @@ class CompletionTest : FunSpec({
         test("is refused for another shell, or none") {
             ran("--generate-completion=csh", declaration = completing).stderr shouldContain
                 """error: invalid value for "--generate-completion": "csh" is not one of bash, zsh, fish"""
-            ran("--generate-completion", declaration = completing).stderr shouldContain
+            ran(GENERATE, declaration = completing).stderr shouldContain
                 """error: option "--generate-completion" needs a value"""
         }
 
         test("is refused for a tool that would not answer") {
             shouldThrow<IllegalStateException> { cli(TOOL) { run {} }.completionScript(Shell.ZSH) }
         }
+    }
+
+    test("the shells of the completion script are offered") {
+        ran(COMPLETE, GENERATE, "", declaration = completing).stdout shouldBe
+            listOf(NONE, "bash", "zsh", "fish", "").joinToString("\n")
+        ran(COMPLETE, "$GENERATE=z", declaration = completing).stdout shouldBe
+            "none\n$GENERATE=zsh\n"
+    }
+
+    test("a hidden argument offers nothing") {
+        ran(COMPLETE, "") {
+            completion()
+            argument("mode", type = Converters.choice(LIBRARY, SERVICE)) { hidden() }
+            run {}
+        }.stdout shouldBe "none\n"
     }
 })

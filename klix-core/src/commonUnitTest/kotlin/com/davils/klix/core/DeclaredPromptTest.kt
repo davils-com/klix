@@ -27,6 +27,7 @@ import com.davils.kore.core.arguments.conversion.Converters
 import com.davils.kore.testing.isSafeToShow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.property.checkAll
 
 private const val ENTER: String = "\r"
@@ -475,6 +476,53 @@ class DeclaredPromptTest : FunSpec({
             }
 
             terminal.readings shouldBe 0
+        }
+    }
+
+    context("the default of a question") {
+        test("is where a selection starts, however it is written") {
+            val values = mutableListOf<Any?>()
+
+            executed(prompting(listOf(ENTER, ENTER))) {
+                val template by defaulted(
+                    TEMPLATE,
+                    default = SERVICE.uppercase(),
+                    type = Converters.choice(LIBRARY, SERVICE),
+                ) { prompt(TEMPLATE_QUESTION) }
+                val side by defaulted("--side", default = Alignment.END, type = Converters.enum<Alignment>()) {
+                    prompt("Side")
+                }
+                run { values.addAll(listOf(template, side)) }
+            }
+
+            values shouldBe listOf(SERVICE, Alignment.END)
+        }
+
+        test("is taken by an empty answer without a second question") {
+            val values = mutableListOf<Any?>()
+
+            executed(prompting(listOf(ENTER))) {
+                val token by defaulted(TOKEN, default = SECRET) {
+                    sensitive()
+                    prompt("New", repeated = "Again")
+                }
+                run { values += token }
+            }
+
+            values shouldBe listOf(SECRET)
+        }
+
+        test("is checked when it is typed") {
+            val execution = executed(prompting(listOf(DEMO, ENTER))) {
+                defaulted(NAME_OPTION, default = DEMO) {
+                    prompt(PROJECT_NAME)
+                    check("does not exist") { false }
+                }
+                run {}
+            }
+
+            execution.exitCode shouldBe CommandExitCodes.CANCELLED
+            withoutOwnSequences(execution.stdout) shouldContain "does not exist"
         }
     }
 })

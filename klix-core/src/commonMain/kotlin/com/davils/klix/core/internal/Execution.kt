@@ -26,6 +26,8 @@ import com.davils.kore.core.failure.attempted
 import com.davils.kore.core.failure.isolated
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.validation.report.ValidationReport
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 internal class Execution(
     private val root: CommandSpec,
@@ -42,10 +44,8 @@ internal class Execution(
     }
 
     private suspend fun read(argv: List<String>): ExitCode {
-        val reader = CommandLineReader(root)
-        val expansion = ArgumentFiles(settings).expanded(argv, reader.limitProblems(argv))
-        if (expansion.problems.isNotEmpty()) return reporting.refuse(root, expansion.problems)
-        val line = reader.read(expansion.arguments)
+        val line = CommandLineReader(root).read(argv)
+        if (line.isUnread) return reporting.refuse(root, line.problems)
         return when (line.request) {
             Request.HELP -> reporting.help(line.command)
             Request.USAGE -> reporting.usage(line.command)
@@ -107,6 +107,7 @@ internal class Execution(
         val steps = line.leading.map { command -> command to command.actions.before } +
             line.running.map { command -> command to command.action }
         val failed = steps.firstNotNullOfOrNull { [command, step] ->
+            currentCoroutineContext().ensureActive()
             val outcome = attempted { step?.invoke(scope) }
             outcome.exceptionOrNull()?.let { failure -> reporting.fail(command, failure) }
         }

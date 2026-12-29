@@ -15,6 +15,7 @@
  */
 package com.davils.klix.core.internal
 
+import com.davils.klix.core.Shell
 import com.davils.kore.core.arguments.conversion.ChoiceConverter
 import com.davils.kore.core.failure.attempted
 
@@ -22,7 +23,7 @@ private const val EQUALS: String = "="
 
 internal suspend fun completionAnswer(root: CommandSpec, words: List<String>): String {
     val typed = words.lastOrNull().orEmpty()
-    val problems = CommandLineReader(root).limitProblems(words)
+    val problems = ArgumentLimits(root.settings.wording).problems(words)
     val reading = CommandLineReading(root, words.dropLast(1)).takeIf { problems.isEmpty() }
     val answer = reading?.position()?.let { found -> Completing(found, typed).answer() } ?: CompletionAnswer()
     return answer.text(typed)
@@ -32,8 +33,9 @@ private class Completing(private val position: CompletionPosition, private val t
     suspend fun answer(): CompletionAnswer {
         val isOption = typed.startsWith(SHORT_PREFIX) && !position.isAfterDashes
         val isAttached = isOption && typed.startsWith(LONG_PREFIX) && EQUALS in typed
-        if (position.option != null) return valuesOf(position.option, prefix = "")
-        return withoutOption(isOption = isOption, isAttached = isAttached)
+        val option = position.option?.let { found -> valuesOf(found, prefix = "") }
+        val awaited = option ?: shells(prefix = "").takeIf { position.isShellNeeded }
+        return awaited ?: withoutOption(isOption = isOption, isAttached = isAttached)
     }
 
     private suspend fun withoutOption(isOption: Boolean, isAttached: Boolean): CompletionAnswer {
@@ -43,15 +45,24 @@ private class Completing(private val position: CompletionPosition, private val t
 
     private suspend fun attachedValues(): CompletionAnswer {
         val name = typed.substringBefore(EQUALS)
-        val option = position.command.optionNamed(name)
-        if (option == null || !option.kind.isTakingValue) return CompletionAnswer()
-        return valuesOf(option, prefix = name + EQUALS)
+        val prefix = name + EQUALS
+        val option = position.command.optionNamed(name)?.takeIf { found -> found.kind.isTakingValue }
+        val values = option?.let { found -> valuesOf(found, prefix) }
+        return values ?: shells(prefix).takeIf { position.command.isCompletionOption(name) } ?: CompletionAnswer()
     }
+
+    private fun shells(prefix: String): CompletionAnswer =
+        CompletionAnswer(Shell.entries.map { shell -> CompletionCandidate(prefix + shell.label) })
 
     private suspend fun words(): CompletionAnswer {
         val argument = position.argument
-        if (argument != null) return valuesOf(argument, prefix = "")
+        if (argument != null) return argumentValues(argument)
         return CompletionAnswer(commandNames().filterNot { position.isAfterDashes })
+    }
+
+    private suspend fun argumentValues(argument: ValueSpec<*, *>): CompletionAnswer {
+        if (argument.details.presentation.isHidden) return CompletionAnswer()
+        return valuesOf(argument, prefix = "")
     }
 
     private fun commandNames(): List<CompletionCandidate> {

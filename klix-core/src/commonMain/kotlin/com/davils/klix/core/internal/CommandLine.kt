@@ -25,9 +25,11 @@ internal class CommandLine(
     val problems: List<String>,
     val information: InformationSpec? = null,
     val shell: Shell? = null,
+    val isUnread: Boolean = false,
 ) {
     val raw: Map<ValueSpec<*, *>, List<String>> = given.raw
     val implied: Set<ValueSpec<*, *>> = given.implied
+    val concealed: Set<ValueSpec<*, *>> = given.concealed
     val command: CommandSpec get() = path.last()
     val running: List<CommandSpec> get() = chained.ifEmpty { listOf(command) }
     val leading: List<CommandSpec> get() = path - running.toSet()

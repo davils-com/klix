@@ -20,6 +20,9 @@ import com.davils.klix.core.Message
 import com.davils.klix.core.ValueSource
 import com.davils.klix.core.ValueSourceKey
 import com.davils.kore.core.failure.attempted
+import com.davils.kore.core.failure.isolated
+
+private const val UNNAMED_SOURCE: String = "source"
 
 internal class ValueResolving(
     private val line: CommandLine,
@@ -41,16 +44,17 @@ internal class ValueResolving(
 
     private suspend fun <T : Any, R> fromCommandLine(command: CommandSpec, spec: ValueSpec<T, R>): ResolvedValue? {
         val raw = line.raw[spec] ?: return null
+        val subject = spec.takeUnless { spec in line.concealed } ?: spec.concealed()
         val implied = spec.fallbacks.implied.takeIf { spec in line.implied }
         val converted = implied?.let { value -> Converted(values = listOf(value), problems = emptyList()) }
-            ?: converting.converted(spec, texts = textsOf(spec, raw), origin = null)
+            ?: converting.converted(subject, texts = textsOf(spec, raw), origin = null)
         val exposure = exposureWarning(command, spec).takeIf { implied == null }
         return given(spec, converted, warnings = listOfNotNull(exposure))
     }
 
     private suspend fun <T : Any, R> fromVariable(command: CommandSpec, spec: ValueSpec<T, R>): ResolvedValue? {
         val variable = command.variableOf(spec)
-        val raw = environment[variable].orEmpty()
+        val raw = variable?.let(environment::get).orEmpty()
         if (variable == null || raw.isEmpty()) return null
         val name = "variable" to shown(variable)
         val tooLong = wording.text(Message.VARIABLE_TOO_LONG, name, "limit" to Limits.MAX_ARGUMENT_LENGTH)
@@ -75,7 +79,7 @@ internal class ValueResolving(
     ): ResolvedValue? {
         val read = attempted { source.read(key)?.take(Limits.MAX_REPEATS + 1) }
         val texts = read.getOrNull().orEmpty()
-        val name = "source" to shown(source.name)
+        val name = "source" to shown(isolated { source.name }.getOrDefault(UNNAMED_SOURCE))
         val option = "option" to shown(spec.displayName)
         if (read.isFailure) failedSources += source
         val problem = listOfNotNull(

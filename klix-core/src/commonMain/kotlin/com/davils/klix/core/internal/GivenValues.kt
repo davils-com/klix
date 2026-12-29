@@ -21,10 +21,13 @@ import com.davils.klix.core.Message
 internal class GivenValues(private val wording: Wording) {
     private val texts: MutableMap<ValueSpec<*, *>, MutableList<String>> = linkedMapOf()
     private val impliedValues: MutableSet<ValueSpec<*, *>> = mutableSetOf()
+    private val concealedValues: MutableSet<ValueSpec<*, *>> = mutableSetOf()
 
     val raw: Map<ValueSpec<*, *>, List<String>> get() = texts.mapValues { [_, given] -> given.toList() }
 
     val implied: Set<ValueSpec<*, *>> get() = impliedValues.toSet()
+
+    val concealed: Set<ValueSpec<*, *>> get() = concealedValues.toSet()
 
     fun isGiven(value: ValueSpec<*, *>): Boolean = value in texts
 
@@ -40,6 +43,10 @@ internal class GivenValues(private val wording: Wording) {
         val problem = record(value, added = emptyList())
         if (problem == null) impliedValues += value
         return problem
+    }
+
+    fun conceal(value: ValueSpec<*, *>) {
+        concealedValues += value
     }
 
     private fun repetitionProblem(value: ValueSpec<*, *>): String? {

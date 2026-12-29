@@ -17,9 +17,12 @@ package com.davils.klix.core.internal
 
 import com.davils.klix.core.declaration.ValueHandle
 import com.davils.kore.core.arguments.conversion.Converter
+import com.davils.kore.core.failure.isolated
+
+private const val UNNAMED_TYPE: String = "value"
 
 internal class ValueSpec<T : Any, R>(
-    shape: ValueShape,
+    private val shape: ValueShape,
     val converter: Converter<T>,
     val fallbacks: Fallbacks<T>,
     val rules: ValueRules<T>,
@@ -41,11 +44,23 @@ internal class ValueSpec<T : Any, R>(
     val isShownRepeatable: Boolean get() = kind.isRepeatable && kind != ValueKind.FLAG && kind != ValueKind.CHOSEN
     private val isWanting: Boolean get() = kind == ValueKind.ARGUMENTS && count.first > 0
     val isNeeded: Boolean get() = kind.isRequired || isWanting
+    val typeName: String get() = isolated { converter.typeName }.getOrDefault(UNNAMED_TYPE)
+    val defaultText: String? get() = default?.let { value -> isolated { value.toString() }.getOrNull() }
 
     fun meaningOf(name: String): Any? {
         if (kind == ValueKind.CHOSEN) return converter.convert(name)
         return (name in negatedNames).takeIf { kind == ValueKind.FLAG }
     }
+
+    fun concealed(): ValueSpec<T, R> = ValueSpec(
+        shape = shape,
+        converter = converter,
+        fallbacks = fallbacks,
+        rules = rules,
+        details = details.concealed(),
+        handle = handle,
+        shaping = shaping,
+    )
 
     fun bind(values: List<T>) {
         handle.bind(shaping(values))

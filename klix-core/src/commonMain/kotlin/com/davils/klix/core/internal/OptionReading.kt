@@ -40,7 +40,7 @@ internal class OptionReading(private val state: ReadingState) {
 
     fun readShort(token: String) {
         var letters = token.removePrefix(SHORT_PREFIX)
-        while (letters.isNotEmpty()) letters = afterLetter(letters)
+        while (letters.isNotEmpty() && !state.isStopped) letters = afterLetter(letters)
     }
 
     private fun readNamed(name: String, attached: String?) {
@@ -67,6 +67,8 @@ internal class OptionReading(private val state: ReadingState) {
 
     private fun readOption(option: ValueSpec<*, *>, name: String, attached: String?) {
         val isImplied = attached == null && option.fallbacks.implied != null
+        val isSecretNear = attached == null && option.kind.isTakingValue && option.details.isSensitive
+        if (isSecretNear) state.expectSecret()
         when {
             !option.kind.isTakingValue -> readSwitch(option, name, attached)
             isImplied -> state.given.recordImplied(option)?.let(state.problems::add)
@@ -108,6 +110,7 @@ internal class OptionReading(private val state: ReadingState) {
     }
 
     private fun readShell(label: String?) {
+        state.isShellNeeded = label == null
         if (label == null) return state.refuse(Message.VALUE_NEEDED, OPTION to shown(COMPLETION_LONG))
         val shell = Shell.entries.firstOrNull { shell -> shell.label == label } ?: return refuseShell(label)
         state.shell = shell
@@ -121,9 +124,10 @@ internal class OptionReading(private val state: ReadingState) {
     }
 
     private fun isKnown(token: String): Boolean {
-        if (token.startsWith(LONG_PREFIX)) return command.isKnownOption(token.substringBefore(EQUALS))
-        val names = token.removePrefix(SHORT_PREFIX).map { letter -> SHORT_PREFIX + letter }
+        val named = token.substringBefore(EQUALS)
+        if (token.startsWith(LONG_PREFIX)) return command.isKnownOption(named)
+        val names = named.removePrefix(SHORT_PREFIX).map { letter -> SHORT_PREFIX + letter }
         val read = names.takeWhile { name -> !command.isTakingValue(name) }
-        return read.all { name -> command.isKnownOption(name) }
+        return names.isNotEmpty() && read.all { name -> command.isKnownOption(name) }
     }
 }

@@ -34,7 +34,7 @@ internal class ValueConverting(private val wording: Wording) {
         val judged = pieces.map { text -> judged(spec, text, origin) }
         val values = judged.flatMap { one -> one.values }
         val problems = judged.flatMap { one -> one.problems }
-        val collective = spec.rules.collective(values, wording)?.takeIf { problems.isEmpty() }
+        val collective = values.takeIf { problems.isEmpty() }?.let { found -> spec.rules.collective(found, wording) }
         return Converted(
             values = values,
             problems = problems + listOfNotNull(collective?.let { problem -> concealed(spec, problem, origin) }),
@@ -88,7 +88,7 @@ internal class ValueConverting(private val wording: Wording) {
     }
 
     private fun conversionReason(spec: ValueSpec<*, *>, text: String, failure: Throwable?): String {
-        val unreadable = wording.text(Message.UNREADABLE, "type" to SafeText.text(spec.converter.typeName))
+        val unreadable = wording.text(Message.UNREADABLE, "type" to SafeText.text(spec.typeName))
         if (spec.details.isSensitive) return unreadable
         val isNoPair = spec.kind == ValueKind.PAIRS && !isPair(text)
         val refusal = failure as? ConversionException

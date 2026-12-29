@@ -25,6 +25,7 @@ import io.kotest.matchers.shouldBe
 
 private const val NOTHING: String = "nothing"
 private const val SHOWN_SIZE: String = "[80, 24]"
+private const val FROM_LEVEL: String = """in the environment variable "LEVEL""""
 private const val LEVEL: String = "LEVEL"
 private const val PATH: String = "--path"
 private const val ROWS: String = "24"
@@ -84,6 +85,8 @@ private fun splitting(environment: String? = null): CommandBuilder.() -> Unit = 
     }
     run { terminal.write(tags.toString()) }
 }
+
+private const val MANY_MORE: Int = 500
 
 class ValueKindTest : FunSpec({
     context("a counted flag") {
@@ -264,6 +267,24 @@ class ValueKindTest : FunSpec({
             }
 
             shown.stderr shouldBe """error: "tool" failed unexpectedly (IllegalStateException)""" + "\n"
+        }
+    }
+
+    context("a counted flag whose number is refused") {
+        test("is a problem and never a crash") {
+            problemsOf(environment = mapOf(LEVEL to "abc"), declaration = counting) shouldContainExactly
+                listOf("""error: invalid value for "--verbose" $FROM_LEVEL: "abc" is not a valid integer""")
+            problemsOf("-vv") {
+                counted(VERBOSE, VERBOSE_SHORT) { inRange(0..1) }
+                run {}
+            }.size shouldBe 1
+        }
+
+        test("stops a bundle at its limit") {
+            problemsOf("-" + "v".repeat(Limits.MAX_REPEATS + MANY_MORE)) {
+                counted(VERBOSE, VERBOSE_SHORT)
+                run {}
+            }.size shouldBe 1
         }
     }
 })

@@ -93,6 +93,32 @@ class ArgumentsTest : FunSpec({
             ran("--", QUIET, "-h", declaration = passing).stdout shouldBe "false nothing [--quiet, -h]"
         }
     }
+
+    context("arguments that are split") {
+        val splitting: CommandBuilder.() -> Unit = {
+            val points by arguments("point", type = Converters.int, count = 2..2) { split(",") }
+            run { terminal.write(points.toString()) }
+        }
+
+        test("are counted after they were split") {
+            ran("1,2", declaration = splitting).stdout shouldBe "[1, 2]"
+            problemsOf("1,2", "3,4", declaration = splitting) shouldContainExactly
+                listOf("""error: argument "<point>" takes at most 2 values""")
+        }
+
+        test("pass on an unknown option, but never a declared flag with a value") {
+            val passing: CommandBuilder.() -> Unit = {
+                flag("--verbose", "-v")
+                val rest by arguments("rest", count = 0..1) { takesUnknownOptions() }
+                run { terminal.write(rest.toString()) }
+            }
+
+            ran("-x=3", declaration = passing).stdout shouldBe "[-x=3]"
+            ran("-=3", declaration = passing).stdout shouldBe "[-=3]"
+            problemsOf("-v=3", declaration = passing) shouldContainExactly
+                listOf("""error: flag "-v" takes no value""")
+        }
+    }
 })
 
 private const val NOTHING: String = "nothing"

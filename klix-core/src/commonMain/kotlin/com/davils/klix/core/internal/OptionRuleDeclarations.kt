@@ -37,7 +37,7 @@ private fun unknownProblems(label: String, command: CommandSpec, rule: OptionRul
 private fun membershipProblems(label: String, command: CommandSpec, rule: OptionRule): List<String> = when (rule) {
     is OptionRule.Exclusive -> freeProblems(label, command, rule.names)
     is OptionRule.Together -> freeProblems(label, command, rule.names)
-    is OptionRule.Needing -> emptyList()
+    is OptionRule.Needing -> askingProblems(label, command, rule.names + rule.option)
     is OptionRule.OnlyWith -> choiceProblems(label, command, rule)
 }
 
@@ -47,6 +47,12 @@ private fun freeProblems(label: String, command: CommandSpec, names: List<String
     return bound.map { option ->
         "$label has a rule for ${shown(option.displayName)}, which is required or prompts"
     }
+}
+
+private fun askingProblems(label: String, command: CommandSpec, names: List<String>): List<String> {
+    val options = names.mapNotNull(command::optionNamed)
+    val asking = options.filter { option -> option.details.asking != null }
+    return asking.map { option -> "$label has a rule for ${shown(option.displayName)}, which prompts" }
 }
 
 private fun choiceProblems(label: String, command: CommandSpec, rule: OptionRule.OnlyWith): List<String> {

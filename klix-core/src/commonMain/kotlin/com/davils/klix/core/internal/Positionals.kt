@@ -17,9 +17,9 @@ package com.davils.klix.core.internal
 
 internal fun capacityOf(arguments: List<ValueSpec<*, *>>): Int = arguments.sumOf { argument -> argument.count.last }
 
-internal fun assignedWords(arguments: List<ValueSpec<*, *>>, words: List<String>): Map<ValueSpec<*, *>, List<String>> {
+internal fun <T> assignedWords(arguments: List<ValueSpec<*, *>>, words: List<T>): Map<ValueSpec<*, *>, List<T>> {
     val needed = arguments.sumOf { argument -> argument.count.first }
-    val assigned = linkedMapOf<ValueSpec<*, *>, List<String>>()
+    val assigned = linkedMapOf<ValueSpec<*, *>, List<T>>()
     var spare = (words.size - needed).coerceAtLeast(0)
     var start = 0
     arguments.forEach { argument ->

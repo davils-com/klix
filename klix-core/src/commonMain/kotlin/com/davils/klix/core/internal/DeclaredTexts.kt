@@ -21,9 +21,20 @@ import com.davils.kore.core.annotation.DavilsInternal
 import com.davils.kore.core.text.SafeText
 import com.davils.kore.core.Limits as KoreLimits
 
+private const val PIECE_LENGTH: Int = 64
+
 internal fun declared(text: String): String = SafeText.text(text, maxLength = KoreLimits.MAX_MESSAGE_LENGTH)
+
+internal fun whole(text: String): String {
+    val pieces = codePointStarts(text).chunked(PIECE_LENGTH)
+    val ends = pieces.drop(1).map { starts -> starts.first() } + text.length
+    val shown = pieces.zip(ends) { starts, end ->
+        declared(text.substring(startIndex = starts.first(), endIndex = end))
+    }
+    return shown.joinToString(separator = "")
+}
 
 internal fun linesOf(text: String): String {
     val lines = text.trimEnd('\n').lines()
-    return lines.joinToString(separator = "\n") { line -> declared(line) }
+    return lines.joinToString(separator = "\n") { line -> whole(line) }
 }

@@ -17,6 +17,7 @@ package com.davils.klix.core.declaration
 
 import com.davils.klix.core.fixture.problemsOf
 import com.davils.klix.core.fixture.ran
+import com.davils.klix.core.fixture.refusalsOf
 import com.davils.kore.core.arguments.conversion.Converters
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -31,6 +32,11 @@ private const val USER: String = "--user"
 private const val PASSWORD: String = "--password"
 private const val STORAGE: String = "--storage"
 private const val BUCKET: String = "--bucket"
+private const val CONTAINER: String = "--container"
+private const val CACHE: String = "--cache"
+private const val COLOR: String = "--color"
+private const val THEME: String = "--theme"
+private const val ROWS: String = "--rows"
 private const val PATH: String = "--path"
 
 private fun formats(isRequired: Boolean): CommandBuilder.() -> Unit = {
@@ -149,5 +155,63 @@ class OptionRuleTest : FunSpec({
             ran(STORAGE, MEMORY, declaration = storing).stderr shouldBe
                 """error: "tool" failed unexpectedly (IllegalStateException)""" + "\n"
         }
+    }
+
+    context("options tied to a choice") {
+        test("do not compute their default without it") {
+            val publishing: CommandBuilder.() -> Unit = {
+                defaulted(STORAGE, default = DISK, type = Converters.choice(DISK, S3))
+                val bucket by required(BUCKET)
+                derived("--url", default = { "https://$bucket" })
+                onlyWith(STORAGE, value = S3, BUCKET, "--url")
+                run { terminal.write("ran") }
+            }
+
+            ran(declaration = publishing).stdout shouldBe "ran"
+        }
+
+        test("belong to a choice under each of their names") {
+            val naming: CommandBuilder.() -> Unit = {
+                defaulted(STORAGE, default = S3, type = Converters.choice(MEMORY, S3))
+                val place by required(BUCKET, CONTAINER)
+                onlyWith(STORAGE, value = S3, BUCKET)
+                onlyWith(STORAGE, value = MEMORY, CONTAINER)
+                run { terminal.write(place) }
+            }
+
+            ran(STORAGE, MEMORY, CONTAINER, "c", declaration = naming).stdout shouldBe "c"
+        }
+
+        test("name the switch they belong to") {
+            val switching: CommandBuilder.() -> Unit = {
+                flag(CACHE)
+                flag(COLOR) { negatable() }
+                oneOf("--small" to 1, "--large" to 2, default = 1)
+                optional(PATH)
+                optional(THEME)
+                optional(ROWS)
+                onlyWith(CACHE, value = false, PATH)
+                onlyWith(COLOR, value = false, THEME)
+                onlyWith("--small", value = 2, ROWS)
+                run { terminal.write("ran") }
+            }
+
+            ran(PATH, "x", declaration = switching).stdout shouldBe "ran"
+            problemsOf(CACHE, PATH, "x", COLOR, THEME, "x", ROWS, "1", declaration = switching)
+                .shouldContainExactly(
+                    """error: option "--path" is only allowed without "--cache"""",
+                    """error: option "--theme" is only allowed with "--no-color"""",
+                    """error: option "--rows" is only allowed with "--large"""",
+                )
+        }
+    }
+
+    test("a rule that needs others refuses one that prompts") {
+        refusalsOf {
+            optional(USER)
+            optional(PASSWORD) { prompt("Password") }
+            requires(USER, PASSWORD)
+            run {}
+        } shouldContainExactly listOf("""Command "tool" has a rule for "--password", which prompts""")
     }
 })

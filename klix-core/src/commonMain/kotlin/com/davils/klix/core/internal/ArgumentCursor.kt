@@ -17,14 +17,20 @@ package com.davils.klix.core.internal
 
 internal class ArgumentCursor(argv: List<String>) {
     private val pending: ArrayDeque<String> = ArrayDeque(argv)
+    private var literal: Int = 0
 
+    val isLiteral: Boolean get() = literal > 0
     val isAtEnd: Boolean get() = pending.isEmpty()
 
-    fun next(): String? = pending.removeFirstOrNull()
+    fun next(): String? {
+        literal = (literal - 1).coerceAtLeast(0)
+        return pending.removeFirstOrNull()
+    }
 
-    fun next(count: Int): List<String> = List(count.coerceAtMost(pending.size)) { pending.removeFirst() }
+    fun next(count: Int): List<String> = List(count.coerceAtMost(pending.size)) { next() }.filterNotNull()
 
     fun insert(words: List<String>) {
         pending.addAll(index = 0, elements = words)
+        literal += words.size
     }
 }

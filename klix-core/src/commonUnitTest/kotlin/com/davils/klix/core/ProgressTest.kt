@@ -28,6 +28,7 @@ import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.hours
@@ -86,9 +87,14 @@ class ProgressTest : FunSpec({
             drawn.substringBefore(CLEAR).length shouldBe NARROW - 1
         }
 
-        test("needs something to do") {
+        test("shows nothing to do as done, and refuses less than nothing") {
+            val terminal = drawing()
+
+            progressing(terminal = terminal, label = LABEL, total = 0L, interval = 1.hours) { delay(1.milliseconds) }
+
+            terminal.stderr shouldContain "100 %"
             shouldThrow<IllegalArgumentException> {
-                progressing(terminal = drawing(), label = LABEL, total = 0L, interval = 1.hours) {}
+                progressing(terminal = terminal, label = LABEL, total = -1L, interval = 1.hours) {}
             }
         }
     }

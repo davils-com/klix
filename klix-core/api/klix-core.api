@@ -97,6 +97,7 @@ public final class com/davils/klix/core/Message : java/lang/Enum {
 	public static final field NO_VALUE_TAKEN Lcom/davils/klix/core/Message;
 	public static final field ONE_NEEDED Lcom/davils/klix/core/Message;
 	public static final field ONLY_WITH Lcom/davils/klix/core/Message;
+	public static final field ONLY_WITHOUT Lcom/davils/klix/core/Message;
 	public static final field OPTIONS Lcom/davils/klix/core/Message;
 	public static final field OPTIONS_PLACEHOLDER Lcom/davils/klix/core/Message;
 	public static final field OTHERS_NEEDED Lcom/davils/klix/core/Message;
@@ -110,6 +111,7 @@ public final class com/davils/klix/core/Message : java/lang/Enum {
 	public static final field TOGETHER Lcom/davils/klix/core/Message;
 	public static final field TOO_FEW_ARGUMENTS Lcom/davils/klix/core/Message;
 	public static final field TOO_MANY_ARGUMENTS Lcom/davils/klix/core/Message;
+	public static final field TOO_MANY_ARGUMENT_VALUES Lcom/davils/klix/core/Message;
 	public static final field TOO_MANY_VALUES Lcom/davils/klix/core/Message;
 	public static final field TYPING_HIDDEN Lcom/davils/klix/core/Message;
 	public static final field UNEXPECTED_ARGUMENT Lcom/davils/klix/core/Message;

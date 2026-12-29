@@ -16,6 +16,7 @@
 package com.davils.klix.core.declaration
 
 import com.davils.klix.core.ArgumentFileReader
+import com.davils.klix.core.CommandExitCodes
 import com.davils.klix.core.Limits
 import com.davils.klix.core.fixture.problemsOf
 import com.davils.klix.core.fixture.ran
@@ -30,6 +31,8 @@ import io.kotest.matchers.string.shouldNotContain
 
 private const val FILE: String = "@args"
 private const val HUNTER: String = "hunter2"
+private const val TOKEN: String = "--token"
+private const val MANY: Int = 9
 
 private fun reading(vararg files: Pair<String, String>): CommandBuilder.() -> Unit = {
     val texts = files.toMap()
@@ -125,5 +128,32 @@ class ArgumentFileTest : FunSpec({
             problems.size shouldBe 1
             isSafeToShow(problems.single()) shouldBe true
         }
+    }
+
+    context("the value of an option") {
+        val valued: CommandBuilder.() -> Unit = {
+            argumentFiles(ArgumentFileReader { path, _ -> mapOf("args" to TOKEN, "more" to "a b").getValue(path) })
+            val token by optional(TOKEN) { sensitive() }
+            val size by several("--size", count = 2)
+            val words by arguments("word", count = 0..MANY)
+            run { terminal.write(listOf(token, size, words).toString()) }
+        }
+
+        test("is never a file, so a secret with a mark is neither read nor shown") {
+            ran(TOKEN, "@$HUNTER", declaration = valued).stdout shouldBe "[@hunter2, null, []]"
+            ran("--size", "@a", "@@b", "@more", declaration = valued).stdout shouldBe "[null, [@a, @@b], [a, b]]"
+        }
+
+        test("does not end the files when it is a double dash") {
+            ran(TOKEN, "--", "@more", declaration = valued).stdout shouldBe "[--, null, [a, b]]"
+        }
+
+        test("may follow an option that a file ends with") {
+            ran(FILE, "x", declaration = valued).stdout shouldBe "[x, null, []]"
+        }
+    }
+
+    test("a request for help wins over a file after it") {
+        ran("--help", FILE, declaration = reading()).exitCode shouldBe CommandExitCodes.SUCCESS
     }
 })

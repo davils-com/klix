@@ -56,7 +56,8 @@ public sealed class ValueDeclarations {
      * `copy <source>... <target>`; they are filled first.
      *
      * @param name the name of the argument, in kebab case; the help shows it as `<name>...`.
-     * @param count how many texts the argument takes; one or more by default, at most [Limits.MAX_REPEATS].
+     * @param count how many values the argument takes, counted after a `split`; one or more by default, at most
+     * [Limits.MAX_REPEATS].
      * @param block the description of the argument.
      * @return the handle of the value.
      * @since 1.1.0
@@ -76,7 +77,8 @@ public sealed class ValueDeclarations {
      * @param T the type of one value.
      * @param name the name of the argument, in kebab case; the help shows it as `<name>...`.
      * @param type the converter of one text, such as `Converters.int`.
-     * @param count how many texts the argument takes; one or more by default, at most [Limits.MAX_REPEATS].
+     * @param count how many values the argument takes, counted after a `split`; one or more by default, at most
+     * [Limits.MAX_REPEATS].
      * @param block the description of the argument.
      * @return the handle of the value.
      * @since 1.1.0
@@ -90,7 +92,9 @@ public sealed class ValueDeclarations {
         shape = ValueShape(kind = ValueKind.ARGUMENTS, names = listOf(name), count = count),
         type = type,
         block = block,
-        collective = { found, wording -> tooFew(found = found.size, count = count, name = name, wording = wording) },
+        collective = { found, wording ->
+            miscounted(found = found.size, count = count, name = name, wording = wording)
+        },
     ) { found -> found.immutableList() }
 
     /**
@@ -338,9 +342,12 @@ private fun displayNameOf(shape: ValueShape): String {
 private fun displayedOption(names: Array<out String>): String =
     names.firstOrNull { name -> name.startsWith(LONG_PREFIX) } ?: names.firstOrNull() ?: UNNAMED
 
-private fun tooFew(found: Int, count: IntRange, name: String, wording: Wording): String? = wording
-    .text(Message.TOO_FEW_ARGUMENTS, "argument" to shown("<$name>"), "count" to count.first)
-    .takeIf { found < count.first }
+private fun miscounted(found: Int, count: IntRange, name: String, wording: Wording): String? {
+    val argument = "argument" to shown("<$name>")
+    val tooFew = wording.text(Message.TOO_FEW_ARGUMENTS, argument, "count" to count.first)
+    val tooMany = wording.text(Message.TOO_MANY_ARGUMENT_VALUES, argument, "count" to count.last)
+    return tooFew.takeIf { found < count.first } ?: tooMany.takeIf { found > count.last }
+}
 
 private fun tooOften(found: Int, limit: Int, name: String, wording: Wording): String? = wording
     .text(Message.GIVEN_TOO_OFTEN, "option" to shown(name), "limit" to limit)

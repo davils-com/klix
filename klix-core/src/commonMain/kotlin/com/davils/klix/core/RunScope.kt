@@ -322,10 +322,11 @@ public class RunScope internal constructor(
      *
      * @param T the type of the result.
      * @param label what is being done; klix escapes it.
-     * @param total how much there is to do, such as a number of files or bytes, positive.
+     * @param total how much there is to do, such as a number of files or bytes, not negative;
+     * nothing to do is shown as done.
      * @param block the work, which calls [ProgressScope.advance].
      * @return the result of [block].
-     * @throws IllegalArgumentException if [total] is not positive.
+     * @throws IllegalArgumentException if [total] is negative.
      * @since 1.1.0
      */
     public suspend fun <T> progress(label: String, total: Long, block: suspend ProgressScope.() -> T): T =
@@ -335,7 +336,8 @@ public class RunScope internal constructor(
      * Writes a table to the standard output: a line of headings and a line for every row.
      *
      * The columns are as wide as their widest cell. On an interactive terminal the widest ones are narrowed until the
-     * table fits, and a cell that is cut ends with `…`; elsewhere every cell is whole.
+     * table fits, and a cell that is cut ends with `…`; elsewhere every cell is whole, and a cell
+     * wider than 100 characters moves the ones after it.
      *
      * @param block the columns and the rows.
      * @throws IllegalArgumentException if the table has no column or breaks a rule of [TableScope].

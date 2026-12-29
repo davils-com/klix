@@ -346,6 +346,13 @@ public enum class Message(public val text: String) {
     TOO_FEW_ARGUMENTS("argument {argument} needs at least {count} values"),
 
     /**
+     * More values than an argument takes, after they were split. Placeholders: `{argument}`, `{count}`.
+     *
+     * @since 1.1.0
+     */
+    TOO_MANY_ARGUMENT_VALUES("argument {argument} takes at most {count} values"),
+
+    /**
      * A required argument that is not given. Placeholders: `{argument}`.
      *
      * @since 1.1.0
@@ -447,6 +454,13 @@ public enum class Message(public val text: String) {
      * @since 1.1.0
      */
     ONLY_WITH("option {option} is only allowed with {condition}"),
+
+    /**
+     * An option that belongs to the absence of a flag. Placeholders: `{option}`, `{condition}`.
+     *
+     * @since 1.1.0
+     */
+    ONLY_WITHOUT("option {option} is only allowed without {condition}"),
 
     /**
      * An argument file that could not be read. Placeholders: `{file}`.
