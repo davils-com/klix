@@ -22,6 +22,7 @@ plugins {
     id("klix.trivy")
     id("klix.assurance")
     id("klix.platform")
+    id("klix.web-platform")
     id("klix.web-tools")
     id("klix.testing")
     id("klix.detekt")

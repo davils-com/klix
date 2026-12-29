@@ -15,7 +15,6 @@
  */
 
 import com.davils.kreate.platform.NativeTarget
-import com.davils.kreate.platform.WebEnvironment
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
@@ -54,12 +53,12 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
             multiplatform {
                 targets {
                     jvm = true
-                    wasmJs = setOf(WebEnvironment.NODE)
                     native = setOf(NativeTarget.LINUX_X64, NativeTarget.MACOS_ARM64, NativeTarget.MINGW_X64)
                 }
 
                 sharedSourceSets {
                     jvmAndNative = true
+                    posix = true
                 }
             }
         }

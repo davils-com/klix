@@ -13,23 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalForeignApi::class)
 
-package com.davils.klix.core.internal
+import com.davils.kreate.platform.WebEnvironment
 
-import kotlinx.cinterop.ExperimentalForeignApi
-import platform.posix.STDERR_FILENO
-import platform.posix.STDOUT_FILENO
-import platform.posix.isatty
-import platform.posix.stderr
-import platform.posix.stdout
-
-internal actual fun writeStandardOutput(text: String) {
-    writeBytes(stream = stdout, text = text)
+plugins {
+    id("klix.base")
 }
 
-internal actual fun writeStandardError(text: String) {
-    writeBytes(stream = stderr, text = text)
+pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+    kreate {
+        platform {
+            multiplatform {
+                targets {
+                    wasmJs = setOf(WebEnvironment.NODE)
+                }
+            }
+        }
+    }
 }
-
-internal actual fun enableStyles(): Boolean = isatty(STDOUT_FILENO) != 0 && isatty(STDERR_FILENO) != 0

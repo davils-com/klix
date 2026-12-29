@@ -34,6 +34,7 @@ comments:
       - '**/commonUnitTest/**'
       - '**/jvmUnitTest/**'
       - '**/jvmAndNativeUnitTest/**'
+      - '**/posixUnitTest/**'
       - '**/wasmJsTest/**'
       - '**/linuxX64Test/**'
       - '**/macosArm64Test/**'
