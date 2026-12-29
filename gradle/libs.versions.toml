@@ -6,6 +6,7 @@ kreate = "5.12.2"
 # davils
 kore = "3.5.0"
 knot = "4.0.1"
+katalog = "2.0.2"
 
 # kotlinx
 coroutines = "1.11.0"
@@ -30,6 +31,9 @@ kore-testing = { module = "com.davils:kore-testing", version.ref = "kore" }
 
 # knot: the exit codes of a command and the restoration of the terminal in a coordinated shutdown
 knot-shutdown = { module = "com.davils:knot-shutdown", version.ref = "knot" }
+
+# katalog: the disk behind the paths, files and argument files of klix-files
+katalog-files = { module = "com.davils:katalog-files", version.ref = "katalog" }
 
 # coroutines: execute and the actions of commands suspend
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

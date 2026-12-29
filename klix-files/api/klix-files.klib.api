@@ -1,0 +1,38 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.davils:klix-files>
+final class com.davils.klix.files/InputFile { // com.davils.klix.files/InputFile|null[0]
+    final val file // com.davils.klix.files/InputFile.file|{}file[0]
+        final fun <get-file>(): com.davils.katalog.files/DiskFile? // com.davils.klix.files/InputFile.file.<get-file>|<get-file>(){}[0]
+
+    final fun toString(): kotlin/String // com.davils.klix.files/InputFile.toString|toString(){}[0]
+    final suspend fun <#A1: kotlin/Any?> read(kotlin/Function1<kotlinx.io/Source, #A1>): #A1 // com.davils.klix.files/InputFile.read|read(kotlin.Function1<kotlinx.io.Source,0:0>){0§<kotlin.Any?>}[0]
+    final suspend fun readBytes(): kotlin/ByteArray // com.davils.klix.files/InputFile.readBytes|readBytes(){}[0]
+    final suspend fun readText(): kotlin/String // com.davils.klix.files/InputFile.readText|readText(){}[0]
+}
+
+final class com.davils.klix.files/OutputFile { // com.davils.klix.files/OutputFile|null[0]
+    final val file // com.davils.klix.files/OutputFile.file|{}file[0]
+        final fun <get-file>(): com.davils.katalog.files/DiskFile? // com.davils.klix.files/OutputFile.file.<get-file>|<get-file>(){}[0]
+
+    final fun toString(): kotlin/String // com.davils.klix.files/OutputFile.toString|toString(){}[0]
+    final suspend fun write(kotlin/Function1<com.davils.katalog.files/WriteOptions, kotlin/Unit> = ..., kotlin/Function1<kotlinx.io/Sink, kotlin/Unit>) // com.davils.klix.files/OutputFile.write|write(kotlin.Function1<com.davils.katalog.files.WriteOptions,kotlin.Unit>;kotlin.Function1<kotlinx.io.Sink,kotlin.Unit>){}[0]
+    final suspend fun write(kotlin/String, kotlin/Function1<com.davils.katalog.files/WriteOptions, kotlin/Unit> = ...) // com.davils.klix.files/OutputFile.write|write(kotlin.String;kotlin.Function1<com.davils.katalog.files.WriteOptions,kotlin.Unit>){}[0]
+}
+
+final fun (com.davils.klix.core.declaration/CommandBuilder).com.davils.klix.files/argumentFiles(com.davils.katalog.files/Disk) // com.davils.klix.files/argumentFiles|argumentFiles@com.davils.klix.core.declaration.CommandBuilder(com.davils.katalog.files.Disk){}[0]
+final fun (com.davils.klix.core.declaration/ValueBuilder<com.davils.katalog.files/DiskEntry>).com.davils.klix.files/mustExist() // com.davils.klix.files/mustExist|mustExist@com.davils.klix.core.declaration.ValueBuilder<com.davils.katalog.files.DiskEntry>(){}[0]
+final fun (com.davils.klix.core.declaration/ValueBuilder<com.davils.klix.files/InputFile>).com.davils.klix.files/mustExist() // com.davils.klix.files/mustExist|mustExist@com.davils.klix.core.declaration.ValueBuilder<com.davils.klix.files.InputFile>(){}[0]
+final fun (com.davils.kore.core.arguments.conversion/Converters).com.davils.klix.files/directory(com.davils.katalog.files/Disk): com.davils.kore.core.arguments.conversion/Converter<com.davils.katalog.files/DiskDirectory> // com.davils.klix.files/directory|directory@com.davils.kore.core.arguments.conversion.Converters(com.davils.katalog.files.Disk){}[0]
+final fun (com.davils.kore.core.arguments.conversion/Converters).com.davils.klix.files/file(com.davils.katalog.files/Disk): com.davils.kore.core.arguments.conversion/Converter<com.davils.katalog.files/DiskFile> // com.davils.klix.files/file|file@com.davils.kore.core.arguments.conversion.Converters(com.davils.katalog.files.Disk){}[0]
+final fun (com.davils.kore.core.arguments.conversion/Converters).com.davils.klix.files/input(com.davils.katalog.files/Disk, kotlin/Function0<kotlinx.io/RawSource> = ...): com.davils.kore.core.arguments.conversion/Converter<com.davils.klix.files/InputFile> // com.davils.klix.files/input|input@com.davils.kore.core.arguments.conversion.Converters(com.davils.katalog.files.Disk;kotlin.Function0<kotlinx.io.RawSource>){}[0]
+final fun (com.davils.kore.core.arguments.conversion/Converters).com.davils.klix.files/output(com.davils.katalog.files/Disk, kotlin/Function0<kotlinx.io/RawSink> = ...): com.davils.kore.core.arguments.conversion/Converter<com.davils.klix.files/OutputFile> // com.davils.klix.files/output|output@com.davils.kore.core.arguments.conversion.Converters(com.davils.katalog.files.Disk;kotlin.Function0<kotlinx.io.RawSink>){}[0]
+final fun (com.davils.kore.core.arguments.conversion/Converters).com.davils.klix.files/path(com.davils.katalog.files/Disk): com.davils.kore.core.arguments.conversion/Converter<com.davils.katalog.files/DiskEntry> // com.davils.klix.files/path|path@com.davils.kore.core.arguments.conversion.Converters(com.davils.katalog.files.Disk){}[0]
+final fun <#A: com.davils.katalog.files/Entry> (com.davils.klix.core.declaration/ValueBuilder<#A>).com.davils.klix.files/mustBeReadable() // com.davils.klix.files/mustBeReadable|mustBeReadable@com.davils.klix.core.declaration.ValueBuilder<0:0>(){0§<com.davils.katalog.files.Entry>}[0]
+final fun <#A: com.davils.katalog.files/Entry> (com.davils.klix.core.declaration/ValueBuilder<#A>).com.davils.klix.files/mustBeWritable() // com.davils.klix.files/mustBeWritable|mustBeWritable@com.davils.klix.core.declaration.ValueBuilder<0:0>(){0§<com.davils.katalog.files.Entry>}[0]
+final fun <#A: com.davils.katalog.files/Entry> (com.davils.klix.core.declaration/ValueBuilder<#A>).com.davils.klix.files/mustExist() // com.davils.klix.files/mustExist|mustExist@com.davils.klix.core.declaration.ValueBuilder<0:0>(){0§<com.davils.katalog.files.Entry>}[0]

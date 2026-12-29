@@ -138,4 +138,5 @@ dependencyResolutionManagement {
 rootProject.name = "klix"
 
 include(":klix-core")
+include(":klix-files")
 include(":klix-testing")

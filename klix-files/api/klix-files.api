@@ -1,0 +1,39 @@
+public final class com/davils/klix/files/ArgumentFilesKt {
+	public static final fun argumentFiles (Lcom/davils/klix/core/declaration/CommandBuilder;Lcom/davils/katalog/files/Disk;)V
+}
+
+public final class com/davils/klix/files/FileChecksKt {
+	public static final fun inputMustExist (Lcom/davils/klix/core/declaration/ValueBuilder;)V
+	public static final fun mustBeReadable (Lcom/davils/klix/core/declaration/ValueBuilder;)V
+	public static final fun mustBeWritable (Lcom/davils/klix/core/declaration/ValueBuilder;)V
+	public static final fun mustExist (Lcom/davils/klix/core/declaration/ValueBuilder;)V
+	public static final fun pathMustExist (Lcom/davils/klix/core/declaration/ValueBuilder;)V
+}
+
+public final class com/davils/klix/files/FileConvertersKt {
+	public static final fun directory (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static final fun file (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static final fun input (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;Lkotlin/jvm/functions/Function0;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static synthetic fun input$default (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static final fun output (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;Lkotlin/jvm/functions/Function0;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static synthetic fun output$default (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/davils/kore/core/arguments/conversion/Converter;
+	public static final fun path (Lcom/davils/kore/core/arguments/conversion/Converters;Lcom/davils/katalog/files/Disk;)Lcom/davils/kore/core/arguments/conversion/Converter;
+}
+
+public final class com/davils/klix/files/InputFile {
+	public final fun getFile ()Lcom/davils/katalog/files/DiskFile;
+	public final fun read (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readBytes (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun readText (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/davils/klix/files/OutputFile {
+	public final fun getFile ()Lcom/davils/katalog/files/DiskFile;
+	public fun toString ()Ljava/lang/String;
+	public final fun write (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun write (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun write$default (Lcom/davils/klix/files/OutputFile;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun write$default (Lcom/davils/klix/files/OutputFile;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
