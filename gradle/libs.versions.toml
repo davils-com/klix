@@ -1,22 +1,26 @@
 [versions]
 # build
 kotlin = "2.5.0"
-kreate = "5.12.0"
+kreate = "5.12.2"
 
 # davils
-kore = "3.4.1"
-knot = "4.0.0"
+kore = "3.5.0"
+knot = "4.0.1"
 
 # kotlinx
 coroutines = "1.11.0"
 
 # classpath patches to fix vulnerabilities, read by klix.tool-classpaths through findVersion
 #noinspection UnusedVersionCatalogEntry
-tooling-jackson = "2.23.0"
+tooling-jackson = "2.23.1"
 #noinspection UnusedVersionCatalogEntry
 tooling-bouncycastle = "1.87"
 #noinspection UnusedVersionCatalogEntry
-tooling-opentelemetry = "1.67.0"
+tooling-opentelemetry = "1.69.1"
+#noinspection UnusedVersionCatalogEntry
+tooling-guava = "33.8.0-jre"
+#noinspection UnusedVersionCatalogEntry
+tooling-lz4 = "1.17.1"
 
 [libraries]
 # kore: converters, close matches, safe text and limits; kore-testing is added to every test suite by klix.testing through findLibrary
