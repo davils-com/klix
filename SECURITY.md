@@ -6,7 +6,8 @@ Security fixes are released for the latest minor version of the current major re
 
 | Version | Supported |
 |---------|-----------|
-| 1.0.x   | Yes       |
+| 1.1.x   | Yes       |
+| 1.0.x   | No        |
 
 ## Reporting a Vulnerability
 
@@ -28,7 +29,8 @@ We acknowledge a report within three working days and agree on a disclosure date
 ## Scope
 
 klix is a library: it runs with the privileges of the tool that uses it. It treats as untrusted the arguments of the
-command line, the values of environment variables, and every text that a converter or an action of the tool throws.
+command line, the values of environment variables, what a `ValueSource` or an argument file gives, what is typed at a
+prompt, the candidates of a completion, and every text that a converter or an action of the tool throws.
 The texts of a declaration, such as names and descriptions, come from the author of the tool; klix checks the names
 and escapes the descriptions all the same.
 
@@ -38,8 +40,10 @@ The following are **in scope**:
   problem,
 - untrusted text that reaches the standard output or the standard error unescaped, so it can forge lines or control a
   terminal,
-- a value declared `sensitive()` that appears anywhere klix writes: in an error, as the reason of its converter, as a
-  suggestion or as a default in the help,
+- a value declared `sensitive()` that appears anywhere klix writes: in an error, as the reason of its converter or its
+  rules, as a suggestion, as a default in the help or as a candidate of a completion,
+- a completion script, or a candidate it offers, that makes a shell run something other than the tool itself,
+- an argument file that makes klix read another one, or use memory beyond `Limits.MAX_ARGUMENT_FILE_LENGTH`,
 - a secret typed into `RunScope.secret` or into the question of a sensitive value that klix writes in any form: its
   characters, its length or its default, while it is typed, in the line that sums up the answer or in an error,
 - a terminal that klix leaves in raw mode or with a hidden cursor after `Cli.main` ends, whether the command ends on
@@ -53,7 +57,12 @@ The following are **not** vulnerabilities in klix:
 
 - a vulnerability in the JDK, Node.js, the Kotlin standard library, Kore or knot: report those to the respective
   project,
-- what an action writes to its terminal itself; klix escapes only what it writes,
+- what an action writes to its terminal itself, or through `OutputFile` of `klix-files`; klix escapes only what it
+  writes,
+- a file that another process replaces between `mustExist`, `mustBeReadable` or `mustBeWritable` and its use: these
+  checks are early, friendly errors and no protection,
+- an argument file or a path that the tool may read and its caller may not, when the tool runs with more rights than
+  its caller; such a tool must not declare them,
 - a sensitive value given on the command line: other users of the machine can see the arguments of a process, so klix
   warns when the option also reads an environment variable, but it cannot hide the value,
 - a `VirtualMachineError` or an `InterruptedException` that a converter or an action throws and that reaches the
@@ -64,6 +73,17 @@ The following are **not** vulnerabilities in klix:
 
 ## Known Limitations
 
+- Argument files are off until a tool declares them. An error can quote a word of such a file, as it quotes a word of
+  the command line. They are not nested, and all files of a call share one limit.
+- Pressing Tab runs the tool with `__complete`: it reads the command line up to the cursor and runs the `suggests { }`
+  blocks of the tool, but no action, no source of values and no prompt. The answer holds only candidates that are safe
+  to show, and the scripts quote each one, so a file or a branch with a hostile name is never run. The script of Bash
+  leaves out a candidate it cannot put into an open quotation.
+- klix hides a word it cannot place when it may be a secret: the one after an unknown option, which may be a mistyped
+  one, and the one after a sensitive option, as in `--password my secret`. An error then shows `****`.
+- Reading an argument file waits for its end, so a terminal or a pipe that nobody writes to keeps the tool waiting.
+- What an `information` option writes keeps its line breaks, and so do an epilog and the text of a group; everything
+  else in them is escaped.
 - `Terminal.standard()` writes the text klix gives it as it is. On the JVM it is interactive when the process has a
   console that is a terminal, on Kotlin/Native when the standard input and the standard output are both terminals; on
   Wasm it is never interactive. It shows styles only on a terminal and never when `NO_COLOR` is set. Every text in a
@@ -91,13 +111,13 @@ The following are **not** vulnerabilities in klix:
 
 ## Verifying a Release
 
-Releases are published to `https://repo.davils.com/releases` and signed with the release key of Davils; its
-fingerprint is published in this section with the first release, so a consumer can pin it as a `trusted-key` in its
-own `gradle/verification-metadata.xml`. A release also carries a signed build provenance attestation made by the
+Releases are published to `https://repo.davils.com/releases` and signed with the release key of Davils,
+`36F578E8AD2D4391E0FA6C18154C625FAD370063`, which a consumer can pin as a `trusted-key` in its own
+`gradle/verification-metadata.xml`. A release also carries a signed build provenance attestation made by the
 GitHub Actions run that built it:
 
 ```bash
-gh attestation verify klix-core-jvm-1.0.0.jar --repo davils-com/klix --signer-repo davils-com/kotlin-workflow
+gh attestation verify klix-core-jvm-1.1.0.jar --repo davils-com/klix --signer-repo davils-com/kotlin-workflow
 ```
 
 Snapshots in `https://repo.davils.com/snapshots` are neither signed nor attested and are not meant for production.

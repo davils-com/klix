@@ -5,15 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 1.1.0 - 2026-12-17
+## 1.1.0 - 2026-12-29
 
 ### Changed
 
 - **A native tool that Ctrl+C ends exits with 130.** `Cli.main` restores the terminal first and then ends the process
   with exit code 130, instead of letting it die by SIGINT.
+- **klix builds on Kore 3.5.0, knot 4.0.1, Kreate 5.12.2 and the pipeline of kotlin-workflow 2.2.0.** The JVM variants
+  of every module now declare `org.gradle.jvm.version` 25, so Gradle refuses klix on an older JDK when it resolves the
+  dependencies and not at run time.
+- The help of an interactive terminal wraps its lines at the width of the terminal.
+- **A word that may be a secret is hidden.** The word after an unknown option, which may be a mistyped one, and the word
+  after a sensitive option no longer appear in an error, wherever klix reads them.
+- **A native tool started without its standard streams keeps their numbers free.** On Linux and macOS `Cli.main` opens
+  `/dev/null` for each one that is closed, so that no file the tool opens later is taken for one.
 
 ### Added
 
+- **Short options as people type them.** `-xvf a.tar`, `-xvfa.tar` and `-xvf=a.tar` are the same.
+- **More kinds of values.** `arguments` takes several positional arguments, `counted` counts a flag, `several` takes a
+  fixed number of values at once, `pairs` gives a map, `unique` a set, `oneOf` a value per switch and `derived`
+  computes its default. `negatable()`, `split()` and `impliedValue()` extend a flag or an option.
+- **Rules for values.** `inRange`, `validate` with the rules of Kore and the suspending `check` refuse a value before
+  the action runs, or warn about it. The command has `validate` for several values and `exclusive`, `requires`,
+  `together` and `onlyWith` for its options.
+- **More kinds of commands.** `alias`, also for several words, `chainsCommands`, `before`, `helpsWhenEmpty`,
+  `information` for options such as `--license`, `ignoresCase` and `takesUnknownOptions` for a tool that wraps another.
+- **More places a value comes from.** `environmentPrefix` gives every option a variable, `source` asks a `ValueSource`
+  such as a configuration, and `argumentFiles` reads arguments from a file the user names with `@`. Argument files are
+  off until a tool declares them, and the value of an option is never one.
+- **Help that says more.** `group`, `epilog`, `placeholder`, `hidden` and `deprecated` shape the help, and
+  `Cli.help(commandPath, columns)` wraps it to a width. `wording` translates every text of klix, each a constant of
+  `Message`.
+- **Shell completion.** `completion()` adds `--generate-completion` for Bash, Zsh and Fish, and
+  `Cli.completionScript(shell)` returns the script. klix completes commands, options and choices; `suggests` adds files,
+  directories, hosts, users or candidates of the tool. A sensitive value is never completed.
+- **Progress and tables.** `RunScope.progress` shows a bar for work of a known size and `RunScope.table` writes aligned
+  columns, cut to the width of an interactive terminal.
+- **A new secret is typed twice.** `RunScope.newSecret` and `ValueBuilder.prompt(question, repeated)` ask until both
+  answers are the same.
+- **`klix-files`, a module for files.** Paths, files and directories of `katalog-files` are values with `mustExist`,
+  `mustBeReadable` and `mustBeWritable`, `Converters.input` and `Converters.output` take `-` for the standard streams,
+  and `argumentFiles(disk)` reads argument files from the disk. It covers the JVM and Kotlin/Native.
+- Limits for all of it: `Limits.MAX_ALIAS_WORDS`, `MAX_ARGUMENT_FILE_LENGTH`, `MAX_SUGGESTIONS`, `MAX_TABLE_COLUMNS` and
+  `MAX_TABLE_ROWS`.
 - **Raw input and the size of a terminal.** `Terminal.readingInput { }` hands the text the user types, chunk by
   chunk, to its block while the terminal is in raw mode, and leaves raw mode however the block ends. `Terminal.columns`
   and `Terminal.rows` report the size, 80 x 24 by default. A terminal of 1.0.0 stays valid: it reads no input.

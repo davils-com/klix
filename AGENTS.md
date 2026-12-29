@@ -12,12 +12,14 @@ consumer is a project initializer in the style of `npm create`, shipped later as
 | Module | Artifact | Purpose |
 |---|---|---|
 | `klix-core` | `com.davils:klix-core` | The DSL (`cli`, `CommandBuilder`, `ValueBuilder`, `ValueHandle`), `Cli` with `execute`, `help` and, on the JVM and Kotlin/Native, `main`, `Terminal`, `RunScope`, `CommandExitCodes` and `Limits`; reading the command line, resolving values, the report of problems and the help live in its `internal` package |
+| `klix-files` | `com.davils:klix-files` | Converters for paths, files, directories and the standard streams, checks before the action and `argumentFiles` over a `Disk` of `katalog-files`; it has no `wasmJs` target, because `katalog-files` has no disk there |
 | `klix-testing` | `com.davils:klix-testing` | `ScriptedTerminal`, a `Terminal` for tests that types a script into the prompts of a tool and shows what it drew as the lines of a screen, and `Keys`, the text of the keys that drive the prompts; the screen it emulates is its internal `Screen` |
-| `build-logic` | - | One convention plugin per Kreate concern, composed by `klix.kotlin-library` for a library module and `klix.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
+| `build-logic` | - | One convention plugin per Kreate concern, composed by `klix.kotlin-library` for a library module, by `klix.host-library` for one without `wasmJs` and `klix.root` for the root project; they hold nothing but `plugins { }` and `kreate { }` |
 
 `klix-core` builds on `kore-core`, `knot-shutdown` and `kotlinx-coroutines-core`, all three as `api`, because
 `Converter`, `ExitCode` and suspending functions appear in its public API. `klix-testing` builds on `klix-core` as
-`api`, because `ScriptedTerminal` is a `Terminal`.
+`api`, because `ScriptedTerminal` is a `Terminal`. `klix-files` builds on `klix-core` and `katalog-files`, both as
+`api`; `klix-core` never depends on it, so a tool without files does not carry the disk.
 
 The root package is `com.davils.klix.core`, the DSL lives in `com.davils.klix.core.declaration`. The Java module
 `com.davils.klix.core`, declared in `src/jvmMain/java/module-info.java`, exports both and never the `internal`
@@ -46,7 +48,10 @@ never downloads anything itself.
 - On the native targets the standard terminal writes UTF-8 through the C library of `platform.posix`, except to a
   Windows console: there `src/mingwMain/kotlin` writes UTF-16 with `WriteConsoleW`, so the text does not depend on the
   code page of the console. `writeStandardOutput` and `writeStandardError` in `StandardStreams.kt` of `nativeMain`
-  are the `expect` for it, with their `actual` in `src/linuxMain`, `src/macosMain` and `src/mingwMain`.
+  are the `expect` for it, with their `actual` in `src/posixMain` for Linux and macOS and in `src/mingwMain`.
+- `Cli.main` calls `occupyStandardStreams` first. On Linux and macOS it opens `/dev/null` in place of a standard stream
+  that the caller closed, in the mode that cannot serve it, so no descriptor of the process, such as the signal pipe of
+  knot, ever becomes a standard stream and a read or write of it fails as if it were still closed.
 - The standard terminal has cursor control, which lets klix hide the cursor and redraw lines, when `TERM` is not
   `dumb` and the target agrees, and shows colours on top of it when `NO_COLOR` is unset or empty. The target agrees: on
   the JVM when the process has a terminal and, on Windows, `WindowsConsole.enableVirtualTerminal` could switch on
@@ -163,6 +168,10 @@ texts of a declaration come from the author of the tool. klix is built so that a
   goes into `Limits`, never into a private constant.
 - **No input decides the complexity.** The grammar of the command line and the rules for names are written by hand or
   as `NameRule`s of Kore, never as regular expressions.
+- **Every text klix says is a `Message`.** Internal code writes through `Wording`, which fills the placeholders of a
+  message or of its translation once; what it fills in is escaped before. A new text is a new constant of `Message`.
+- **A script is a constant.** The completion scripts take the name of the tool, which is kebab case, and nothing else.
+  Candidates reach the shell only as the answer of `__complete`, one per line, and a script never evaluates them.
 - **Escape untrusted text exactly once, at the sink.** Every text that may come from input, an argument, the value of an
   environment variable, the message of a `ConversionException` or of `fail` and `failIf`, and every text of a
   declaration in the help, is written through `SafeText.text` or `SafeText.quoted` of Kore. Names and values are quoted
@@ -199,10 +208,11 @@ texts of a declaration come from the author of the tool. klix is built so that a
 
 ## Build
 
-- A library module applies exactly one plugin, `id("klix.kotlin-library")`, and declares nothing but its description
-  and its dependencies, through the configurations of the source sets such as `commonMainApi`. `kore-testing`
-  reaches every test suite through `klix.testing`. Detekt, Kover, Kotest, Trivy, the compiler and publishing are
-  configured only in `build-logic`, through Kreate.
+- A library module applies exactly one plugin, `id("klix.kotlin-library")` or, without `wasmJs`,
+  `id("klix.host-library")`, and declares nothing but its description and its dependencies, through the
+  configurations of the source sets such as `commonMainApi`. `kore-testing` reaches every test suite through
+  `klix.testing`. Detekt, Kover, Kotest, Trivy, the compiler and publishing are configured only in
+  `build-logic`, through Kreate.
 - `build-logic` holds no Kotlin classes, no tasks of its own and no Gradle API calls beyond reading the version
   catalog. What Kreate cannot express yet is added to Kreate, never programmed here.
 - Every plugin in `build-logic` configures one Kreate concern and applies `klix.base`:
@@ -214,7 +224,8 @@ texts of a declaration come from the author of the tool. klix is built so that a
   | `klix.git-hooks` | The Git hooks |
   | `klix.trivy` | Every Trivy scan |
   | `klix.assurance` | The assurance gate, its members and its `ignore` rules |
-  | `klix.platform` | The JDK, the Kotlin compiler, the targets and the Java module name |
+  | `klix.platform` | The JDK, the Kotlin compiler, the JVM and native targets and the Java module name |
+  | `klix.web-platform` | The `wasmJs` target |
   | `klix.web-tools` | Node.js and Yarn for the Wasm target, from the repositories of the settings |
   | `klix.testing` | Kotest, the test suites and `kore-testing` |
   | `klix.detekt` | Detekt and its reports |
@@ -227,15 +238,16 @@ texts of a declaration come from the author of the tool. klix is built so that a
   | `klix.changelog` | The changelog check |
   | `klix.license-header` | The license header check |
 
-  `klix.kotlin-library` composes them for a module and adds only the class paths the assurance gate reads;
+  `klix.kotlin-library` and `klix.host-library` compose them for a module and add only the class paths the assurance
+  gate reads;
   `klix.root` composes them for the root project. A new concern gets a plugin of its own, never a block in a
   composing plugin.
 - A new module is added to `settings.gradle.kts`, to the members of `klix.assurance` and to
   `.github/kotlin-workflow.yml`: its reproducible tasks and artifacts, `publish.tasks`,
   `release.publications.list` and `attest.subjects`. A module missing from the release list is silently left out of
   a release.
-- Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains, Kore and knot may be added when
-  they are needed; every other dependency needs the approval of a maintainer.
+- Dependencies are declared in `gradle/libs.versions.toml`. Libraries of JetBrains, Kore, knot and katalog may be added
+  when they are needed; every other dependency needs the approval of a maintainer.
 - Only `repo.davils.com` serves `com.davils` and its subgroups, through `exclusiveContent`. Nothing is ever resolved
   from `mavenLocal()`; a local build installed by `kreateLocalPublish` comes only through the repository the Kreate
   settings plugin declares, and only while local mode is on, never in CI.
@@ -245,7 +257,7 @@ texts of a declaration come from the author of the tool. klix is built so that a
   ./gradlew kreateResolveAndLockAll :build-logic:dependencies --write-locks --write-verification-metadata pgp,sha256 --export-keys --no-configuration-cache
   ```
 
-- klix builds only with released versions of Kreate, Kore and knot; a snapshot is never put into the catalog.
+- klix builds only with released versions of Kreate, Kore, knot and katalog; a snapshot is never put into the catalog.
 
 ## Kore internals
 
@@ -273,7 +285,7 @@ to `https://repo.davils.com/releases`, and never to Maven Central. The pipeline 
 `DAVILS_MAVEN_NAME` and `DAVILS_MAVEN_SECRET`, as kotlin-workflow hands them to Gradle, and the signing key in
 `ORG_GRADLE_PROJECT_signingInMemoryKey`, `…KeyId` and `…KeyPassword`; a release without a signing key fails. The
 GitHub release is titled with a `v`, such as `v1.0.0`, and carries the section of `CHANGELOG.md` as its notes. A
-release of klix needs released versions of Kore and knot.
+release of klix needs released versions of Kore, knot and katalog.
 
 ## Git
 
