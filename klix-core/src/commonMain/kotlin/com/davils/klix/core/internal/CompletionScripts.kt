@@ -22,8 +22,50 @@ private const val FUNCTION: String = "%FUNCTION%"
 
 private val bashScript: String = $$"""
     |# Bash completion of %NAME%, written by klix.
+    |_%FUNCTION%_plain() {
+    |    local raw=$1 char before='' i
+    |    REPLY='' cut='' quote=''
+    |    for ((i = 0; i < ${#raw}; i++)); do
+    |        char=${raw:i:1}
+    |        if [[ $char == "$quote" ]]; then
+    |            quote='' cut=$before
+    |        elif [[ $char == \\ && $quote != \' ]]; then
+    |            i=$((i + 1))
+    |            if [[ $quote == \" && ${raw:i:1} != [\"\\\$\`] ]]; then REPLY+=\\; fi
+    |            REPLY+=${raw:i:1}
+    |        elif [[ -z $quote && $char == [\"\'] ]]; then
+    |            quote=$char before=$cut cut=$REPLY
+    |        else
+    |            REPLY+=$char
+    |            if [[ -z $quote && -n $breaks && $char == ["$breaks"] ]]; then cut=$REPLY; fi
+    |        fi
+    |    done
+    |}
+    |_%FUNCTION%_offer() {
+    |    local candidate=${1#"$cut"}
+    |    if [[ -z $is_path && -z $quote && -n $candidate ]]; then
+    |        printf -v candidate '%q' "$candidate"
+    |    elif [[ -z $is_path && $candidate == *[\"\'\\\`\$!]* ]]; then
+    |        return 0
+    |    fi
+    |    COMPREPLY+=("$candidate")
+    |}
+    |_%FUNCTION%_paths() {
+    |    local typed=$1 home='' candidate
+    |    if [[ -z $quote && $typed == \~/* ]]; then
+    |        home=$HOME
+    |        typed=$home${typed:1}
+    |    fi
+    |    for candidate in "$typed"*; do
+    |        [[ -e $candidate || -L $candidate ]] || continue
+    |        [[ $action == file || -d $candidate ]] || continue
+    |        if [[ -n $home ]]; then candidate=\~${candidate#"$home"}; fi
+    |        _%FUNCTION%_offer "$prefix$candidate"
+    |    done
+    |}
     |_%FUNCTION%_complete() {
-    |    local line=${COMP_LINE:0:COMP_POINT} word current value candidate cut='' directive='' action='' quote='' breaks i
+    |    local line=${COMP_LINE:0:COMP_POINT} breaks=${COMP_WORDBREAKS//[^=:@]/}
+    |    local REPLY='' cut='' quote='' is_path='' word candidate directive='' action='' prefix='' i
     |    local -a words=()
     |    COMPREPLY=()
     |    for ((i = 0; i <= COMP_CWORD; i++)); do
@@ -36,27 +78,16 @@ private val bashScript: String = $$"""
     |        words[${#words[@]}-1]+=$word
     |        line=${line#"$word"}
     |    done
-    |    current=${words[${#words[@]}-1]}
-    |    if [[ $current == [\"\']* ]]; then
-    |        quote=1
-    |        current=${current:1}
-    |        words[${#words[@]}-1]=$current
-    |    fi
-    |    breaks=${COMP_WORDBREAKS//[^=:]/}
-    |    if [[ -n $breaks && $current == *["$breaks"]* ]]; then cut=${current%"${current##*["$breaks"]}"}; fi
+    |    for ((i = 0; i < ${#words[@]}; i++)); do
+    |        _%FUNCTION%_plain "${words[i]}"
+    |        words[i]=$REPLY
+    |    done
     |    while IFS= read -r candidate; do
     |        if [[ -z $directive ]]; then
     |            directive=$candidate
-    |            continue
+    |        else
+    |            _%FUNCTION%_offer "${candidate%%$'\t'*}"
     |        fi
-    |        candidate=${candidate%%$'\t'*}
-    |        candidate=${candidate#"$cut"}
-    |        if [[ -z $quote ]]; then
-    |            printf -v candidate '%q' "$candidate"
-    |        elif [[ $candidate == *[\"\'\\\`\$!]* ]]; then
-    |            continue
-    |        fi
-    |        COMPREPLY+=("$candidate")
     |    done < <(command %NAME% __complete "${words[@]:1}" 2>/dev/null </dev/null)
     |    case $directive in
     |        files) action=file ;;
@@ -65,16 +96,15 @@ private val bashScript: String = $$"""
     |        users) action=user ;;
     |        *) return 0 ;;
     |    esac
-    |    value=$current
-    |    if [[ $current == --*=* ]]; then value=${current#*=}; fi
-    |    value=${value#[\"\']}
-    |    value=${value//\\/}
-    |    local is_path=''
+    |    if [[ $REPLY == --*=* ]]; then prefix=${REPLY%%=*}=; fi
     |    if [[ $action == file || $action == directory ]] && compopt -o filenames 2>/dev/null; then is_path=1; fi
-    |    while IFS= read -r candidate; do
-    |        if [[ -z $is_path ]]; then printf -v candidate '%q' "$candidate"; fi
-    |        COMPREPLY+=("$candidate")
-    |    done < <(compgen -A "$action" -- "$value")
+    |    if [[ $action == file || $action == directory ]]; then
+    |        _%FUNCTION%_paths "${REPLY#"$prefix"}"
+    |    elif [[ $REPLY != *[\$\`]* ]]; then
+    |        while IFS= read -r candidate; do
+    |            _%FUNCTION%_offer "$prefix$candidate"
+    |        done < <(compgen -A "$action" -- "${REPLY#"$prefix"}")
+    |    fi
     |}
     |complete -F _%FUNCTION%_complete %NAME%
     |
@@ -115,6 +145,7 @@ private val fishScript: String = $$"""
     |function __%FUNCTION%_complete
     |    set -l words (commandline -opc)
     |    set -l current (commandline -ct)
+    |    set -l plain (string unescape -- "$current" 2>/dev/null); and set current $plain
     |    set -e words[1]
     |    set -l lines (command %NAME% __complete $words "$current" 2>/dev/null </dev/null)
     |    set -l directive $lines[1]
